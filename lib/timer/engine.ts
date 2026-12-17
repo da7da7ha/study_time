@@ -56,9 +56,9 @@ function breakAfter(focusCount: number, d: Durations): Mode {
   return focusCount > 0 && focusCount % d.longBreakEvery === 0 ? "longBreak" : "shortBreak";
 }
 
-/** Skipped focus sessions are not counted. */
+/** A skipped focus session is not counted and always leads to a short break. */
 export function skip(s: TimerState, d: Durations): TimerState {
-  if (s.mode === "focus") return idle(breakAfter(s.focusCount + 1, d), d, s.focusCount);
+  if (s.mode === "focus") return idle("shortBreak", d, s.focusCount);
   return idle("focus", d, s.focusCount);
 }
 

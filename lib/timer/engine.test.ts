@@ -147,6 +147,13 @@ describe("skip", () => {
     expect(s).toMatchObject({ mode: "shortBreak", status: "idle", focusCount: 0, remainingMs: 5 * MIN });
   });
 
+  it("skipping focus always leads to a short break, even the 4th in a cycle", () => {
+    let s = initialState(d);
+    for (let i = 0; i < 3; i++) s = skip(finishFocus(s, T0 + i * 60 * MIN).state, d);
+    expect(s.focusCount).toBe(3);
+    expect(skip(s, d)).toMatchObject({ mode: "shortBreak", remainingMs: 5 * MIN, focusCount: 3 });
+  });
+
   it("skipping a break goes back to focus", () => {
     const brk = skip(initialState(d), d);
     expect(skip(brk, d)).toMatchObject({ mode: "focus", status: "idle", remainingMs: 25 * MIN });
