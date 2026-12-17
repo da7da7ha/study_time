@@ -8,11 +8,44 @@
   "header": {
     "appName": "study_time",
     "languageNames": { "fr": "Français", "en": "English" },
-    "languageLabel": "Langue"
+    "languageLabel": "Langue",
+    "changeYear": "Changer d'année, année actuelle : {year}"
+  },
+  "year": {
+    "heading": "En quelle année es-tu ?",
+    "intro": "On affiche les matières de ton année. Tu pourras changer plus tard.",
+    "options": { "L1": "1re année", "L2": "2e année", "L3": "3e année" },
+    "cancel": "Annuler"
+  },
+  "study": {
+    "heading": "Qu'étudies-tu ?",
+    "subject": "Matière",
+    "chapter": "Chapitre",
+    "none": "Aucun choix",
+    "sampleNote": "Données d'exemple : les vrais cours arrivent bientôt."
   },
   "timer": {
     "heading": "Minuteur",
-    "focus": "Concentration",
-    "comingSoon": "Le minuteur arrive à l'étape suivante."
+    "modes": { "focus": "Concentration", "shortBreak": "Pause courte", "longBreak": "Pause longue" },
+    "start": "Démarrer",
+    "pause": "Pause",
+    "resume": "Reprendre",
+    "reset": "Recommencer",
+    "skip": "Passer",
+    "spaceHint": "Espace : démarrer ou mettre en pause",
+    "cycle": "{done} sur {total} sessions avant la pause longue",
+    "announce": {
+      "focus": "Place à la concentration.",
+      "shortBreak": "Pause courte. Lève-toi un peu.",
+      "longBreak": "Pause longue. Bien joué."
+    }
+  },
+  "settings": {
+    "heading": "Réglages",
+    "focus": "Concentration (min)",
+    "shortBreak": "Pause courte (min)",
+    "longBreak": "Pause longue (min)",
+    "chime": "Son doux à la fin",
+    "nextSessionNote": "Les nouvelles durées s'appliquent à la prochaine session."
   }
 }

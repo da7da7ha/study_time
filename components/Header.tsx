@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect } from "react";
+import { format } from "@/lib/i18n/messages";
 import { useLocale, useT } from "@/lib/i18n/useLocale";
+import type { Year } from "@/lib/year";
 import { LanguageSwitch } from "./LanguageSwitch";
 
-export function Header() {
+type Props = { year: Year | null; onChangeYear: () => void };
+
+export function Header({ year, onChangeYear }: Props) {
   const locale = useLocale();
   const t = useT();
 
@@ -21,11 +25,21 @@ export function Header() {
         {t.a11y.skipToMain}
       </a>
       <header className="border-b border-paper-line">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
-          <span className="font-serif text-lg font-semibold tracking-tight">
-            {t.header.appName}
-          </span>
-          <LanguageSwitch />
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+          <span className="font-serif text-lg font-semibold tracking-tight">{t.header.appName}</span>
+          <div className="flex items-center gap-3">
+            {year && (
+              <button
+                type="button"
+                onClick={onChangeYear}
+                aria-label={`${year} — ${format(t.header.changeYear, { year })}`}
+                className="min-h-9 min-w-11 cursor-pointer rounded-full border border-paper-line px-3 text-sm font-medium transition-colors duration-150 hover:border-ink-muted"
+              >
+                {year}
+              </button>
+            )}
+            <LanguageSwitch />
+          </div>
         </div>
       </header>
     </>

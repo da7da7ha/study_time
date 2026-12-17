@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-accent: var(--accent);
+}
+
 @theme {
   --color-paper: #f1ede3;
   --color-paper-line: #ddd7c7;
@@ -19,6 +23,11 @@
 :root {
   --accent: var(--color-moss);
   color-scheme: light;
+}
+
+/* Breaks switch the accent so the change is seen without reading. */
+:root[data-mode="break"] {
+  --accent: var(--color-clay);
 }
 
 html {

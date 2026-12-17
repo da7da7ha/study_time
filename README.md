@@ -15,6 +15,7 @@ npm run dev                  # http://localhost:3000
 - `npm run dev`: local server
 - `npm run lint`: ESLint
 - `npm run build`: production build
+- `npm test`: unit tests (vitest)
 
 ## Notes
 

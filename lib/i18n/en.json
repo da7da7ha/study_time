@@ -8,11 +8,44 @@
   "header": {
     "appName": "study_time",
     "languageNames": { "fr": "Français", "en": "English" },
-    "languageLabel": "Language"
+    "languageLabel": "Language",
+    "changeYear": "Change year, current year: {year}"
+  },
+  "year": {
+    "heading": "Which year are you in?",
+    "intro": "We show the subjects of your year. You can change it later.",
+    "options": { "L1": "1st year", "L2": "2nd year", "L3": "3rd year" },
+    "cancel": "Cancel"
+  },
+  "study": {
+    "heading": "What are you studying?",
+    "subject": "Subject",
+    "chapter": "Chapter",
+    "none": "Nothing picked",
+    "sampleNote": "Sample data: the real courses are coming soon."
   },
   "timer": {
     "heading": "Timer",
-    "focus": "Focus",
-    "comingSoon": "The timer arrives in the next step."
+    "modes": { "focus": "Focus", "shortBreak": "Short break", "longBreak": "Long break" },
+    "start": "Start",
+    "pause": "Pause",
+    "resume": "Resume",
+    "reset": "Reset",
+    "skip": "Skip",
+    "spaceHint": "Space: start or pause",
+    "cycle": "{done} of {total} sessions before the long break",
+    "announce": {
+      "focus": "Time to focus.",
+      "shortBreak": "Short break. Stand up for a bit.",
+      "longBreak": "Long break. Well done."
+    }
+  },
+  "settings": {
+    "heading": "Settings",
+    "focus": "Focus (min)",
+    "shortBreak": "Short break (min)",
+    "longBreak": "Long break (min)",
+    "chime": "Soft sound at the end",
+    "nextSessionNote": "New durations apply to the next session."
   }
 }
