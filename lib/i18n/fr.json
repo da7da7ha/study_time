@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "description": "Un minuteur de concentration pour les étudiants en génie logiciel de l'ISIMM."
+  },
+  "a11y": {
+    "skipToMain": "Aller au contenu principal"
+  },
+  "header": {
+    "appName": "study_time",
+    "languageNames": { "fr": "Français", "en": "English" },
+    "languageLabel": "Langue"
+  },
+  "timer": {
+    "heading": "Minuteur",
+    "focus": "Concentration",
+    "comingSoon": "Le minuteur arrive à l'étape suivante."
+  }
+}

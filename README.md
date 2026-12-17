@@ -1,0 +1,23 @@
+# study_time
+
+A calm focus timer for ISIMM software engineering students (L1 to L3). French and English.
+
+## Setup
+
+```bash
+npm install
+cp .env.example .env.local   # fill in the keys you need; never commit .env.local
+npm run dev                  # http://localhost:3000
+```
+
+## Scripts
+
+- `npm run dev`: local server
+- `npm run lint`: ESLint
+- `npm run build`: production build
+
+## Notes
+
+- Interface text lives in `lib/i18n/fr.json` and `lib/i18n/en.json`. TypeScript fails the build if the two files have different keys.
+- Colors are the "Paper and moss" tokens in `app/globals.css` (`bg-paper`, `text-ink`, `text-moss`, ...).
+- API keys are only read by server routes. Never prefix them with `NEXT_PUBLIC_`.

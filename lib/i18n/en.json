@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "description": "A focus timer for ISIMM software engineering students."
+  },
+  "a11y": {
+    "skipToMain": "Skip to main content"
+  },
+  "header": {
+    "appName": "study_time",
+    "languageNames": { "fr": "Français", "en": "English" },
+    "languageLabel": "Language"
+  },
+  "timer": {
+    "heading": "Timer",
+    "focus": "Focus",
+    "comingSoon": "The timer arrives in the next step."
+  }
+}
