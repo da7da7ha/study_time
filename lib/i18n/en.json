@@ -40,6 +40,22 @@
       "longBreak": "Long break. Well done."
     }
   },
+  "music": {
+    "heading": "Radio",
+    "today": "Sessions finished today: {count}",
+    "stations": "Stations",
+    "names": { "lofi": "Lo-fi", "piano": "Piano", "rain": "Rain", "forest": "Forest" },
+    "choose": "Pick a station",
+    "comingSoon": "Link coming soon",
+    "status": { "loading": "Loading: {name}", "playing": "Playing: {name}", "paused": "Paused: {name}" },
+    "error": "Can't play this. Try another station.",
+    "play": "Play music",
+    "pause": "Pause music",
+    "previous": "Previous station",
+    "next": "Next station",
+    "volume": "Volume",
+    "close": "Turn off the radio"
+  },
   "settings": {
     "heading": "Settings",
     "focus": "Focus (min)",

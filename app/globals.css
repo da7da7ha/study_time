@@ -46,7 +46,69 @@ body {
   border-radius: 4px;
 }
 
+/* The radio: docked at the bottom, or in the corner when it fits beside the timer. */
+.radio {
+  position: fixed;
+  inset: auto 0 0;
+}
+
+@media (min-width: 1248px) {
+  .radio {
+    inset: auto 1.5rem 1.5rem auto;
+    width: 352px;
+  }
+}
+
+/* Room at the end of the page, so nothing stays under the radio or its button. */
+body:has([data-radio="closed"]) {
+  padding-bottom: 5rem;
+}
+
+@media (max-width: 1247px) {
+  html:has([data-radio="open"]) {
+    scroll-padding-bottom: 19rem;
+  }
+
+  body:has([data-radio="open"]) {
+    padding-bottom: 19rem;
+  }
+}
+
+/* On short screens a docked radio would hide the timer, so it sits at the end of the page. */
+@media (max-width: 1247px) and (max-height: 600px) {
+  .radio {
+    position: static;
+  }
+
+  html:has([data-radio="open"]) {
+    scroll-padding-bottom: 0;
+  }
+
+  body:has([data-radio="open"]) {
+    padding-bottom: 0;
+  }
+}
+
+@keyframes wood-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* One turn a minute. Pausing keeps the angle. */
+.wood-record {
+  animation: wood-turn 60s linear infinite paused;
+}
+
+.wood-record[data-turning="true"] {
+  animation-play-state: running;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .wood-record {
+    animation: none !important;
+  }
+
   *,
   *::before,
   *::after {

@@ -67,7 +67,7 @@ export function Timer() {
         {t.timer.announce[state.mode]}
       </p>
 
-      <div className="relative size-64 sm:size-72">
+      <div className="relative size-64 sm:size-72 lg:size-80">
         <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
           <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth="3" className="stroke-paper-line" />
           <circle
@@ -85,31 +85,31 @@ export function Timer() {
         <span
           role="timer"
           aria-label={`${modeLabel} ${display}`}
-          className="absolute inset-0 flex items-center justify-center text-6xl font-light tabular-nums sm:text-7xl"
+          className="absolute inset-0 flex items-center justify-center text-6xl font-light tabular-nums sm:text-7xl lg:text-[5rem]"
         >
           {display}
         </span>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-3">
         <button
           type="button"
           onClick={reset}
-          className="min-h-11 cursor-pointer rounded-full px-4 text-ink-muted transition-colors duration-150 hover:text-ink"
+          className="min-h-11 cursor-pointer rounded-full px-2 text-ink-muted sm:px-4 transition-colors duration-150 hover:text-ink"
         >
           {t.timer.reset}
         </button>
         <button
           type="button"
           onClick={toggle}
-          className="min-h-12 min-w-36 cursor-pointer rounded-full bg-ink px-6 text-lg font-medium text-paper transition-opacity duration-150 hover:opacity-90"
+          className="min-h-12 min-w-32 cursor-pointer sm:min-w-36 rounded-full bg-ink px-6 text-lg font-medium text-paper transition-opacity duration-150 hover:opacity-90"
         >
           {primaryLabel}
         </button>
         <button
           type="button"
           onClick={skip}
-          className="min-h-11 cursor-pointer rounded-full px-4 text-ink-muted transition-colors duration-150 hover:text-ink"
+          className="min-h-11 cursor-pointer rounded-full px-2 text-ink-muted sm:px-4 transition-colors duration-150 hover:text-ink"
         >
           {t.timer.skip}
         </button>

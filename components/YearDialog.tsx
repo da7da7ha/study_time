@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useT } from "@/lib/i18n/useLocale";
+import { pauseMusic } from "@/lib/music/useMusic";
 import { YearChoice } from "./YearChoice";
 
 type Props = { open: boolean; onClose: () => void };
@@ -13,7 +14,11 @@ export function YearDialog({ open, onClose }: Props) {
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      // The dialog covers the YouTube player, which must not play while hidden.
+      pauseMusic();
+      dialog.showModal();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
