@@ -3,7 +3,7 @@
 import { createStore } from "./storage";
 import { isYear, type Year } from "./year";
 
-/** The chapter picked in "What are you studying?", remembered per year. */
+/** Id of the course file picked in "What are you studying?", remembered per year. */
 export type StudyChoice = Partial<Record<Year, string>>;
 
 const empty: StudyChoice = {};

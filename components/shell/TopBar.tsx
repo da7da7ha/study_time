@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { useTimerContext } from "@/components/TimerProvider";
-import { sampleCourses } from "@/data/sample-courses";
-import { subjectCode } from "@/lib/courses/progress";
+import { findFile, semestersOf } from "@/lib/courses/catalog";
+import { useCourses } from "@/lib/courses/useCourses";
 import { format } from "@/lib/i18n/messages";
 import { useLocale, useT } from "@/lib/i18n/useLocale";
+import { studyStore } from "@/lib/study";
 import { clock } from "@/lib/timer/clock";
 import type { Year } from "@/lib/year";
 
@@ -47,23 +49,7 @@ export function TopBar({ year, menuOpen, radioOpen, onToggleMenu, onChangeYear, 
       >
         {t.header.appName}
       </Link>
-      {year && (
-        <nav aria-label={t.nav.shortcuts} className="panel hidden items-center gap-1 px-1.5 desk:flex">
-          {sampleCourses[year].map((subject) => {
-            const code = subjectCode(subject.name);
-            return (
-              <Link
-                key={subject.id}
-                href={`/matieres#${code}`}
-                title={subject.name}
-                className="flex h-8 items-center rounded-lg px-2 text-xs font-semibold tracking-wide text-ink-muted transition-colors duration-150 hover:bg-paper-line hover:text-ink"
-              >
-                {code}
-              </Link>
-            );
-          })}
-        </nav>
-      )}
+      {year && <SubjectCodes key={year} year={year} />}
       <div className="flex flex-1 justify-center">{year && <Today />}</div>
       {year && <TimerPill />}
       {year && (
@@ -96,6 +82,61 @@ export function TopBar({ year, menuOpen, radioOpen, onToggleMenu, onChangeYear, 
   );
 }
 
+/** Links to the subjects of one semester: all of them would not fit. */
+function SubjectCodes({ year }: { year: Year }) {
+  const t = useT();
+  const path = usePathname();
+  const { subjects } = useCourses(year);
+  const picked = findFile(subjects, studyStore.use()[year])?.subject;
+  const semesters = semestersOf(subjects);
+  const [chosen, setChosen] = useState<number | null>(null);
+  const open = subjects.find((s) => path === `/matieres/${s.slug}`);
+  const semester = chosen ?? (open ?? picked)?.semester ?? semesters[0] ?? null;
+  if (subjects.length === 0) return null;
+
+  return (
+    <nav aria-label={t.nav.shortcuts} className="panel hidden items-center gap-0.5 px-1.5 desk:flex">
+      {semesters.length > 1 && (
+        <div role="group" aria-label={t.nav.semester} className="mr-1 flex border-r-2 border-paper-line pr-1">
+          {semesters.map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={n === semester}
+              aria-label={format(t.subjects.semester, { number: n })}
+              onClick={() => setChosen(n)}
+              className={`h-8 cursor-pointer rounded-lg px-1.5 text-xs transition-colors duration-150 hover:text-ink ${
+                n === semester ? "bg-paper-line font-semibold text-ink" : "text-ink-muted"
+              }`}
+            >
+              S{n}
+            </button>
+          ))}
+        </div>
+      )}
+      {subjects
+        .filter((s) => s.semester === semester)
+        .map((s) => {
+          const href = `/matieres/${s.slug}`;
+          return (
+            <Link
+              key={s.id}
+              href={href}
+              title={s.name}
+              aria-label={s.name}
+              aria-current={path === href ? "page" : undefined}
+              className={`flex h-8 items-center rounded-lg px-1.5 text-[11px] font-semibold transition-colors duration-150 hover:bg-paper-line hover:text-ink ${
+                path === href ? "bg-paper-line text-ink" : "text-ink-muted"
+              }`}
+            >
+              {s.code}
+            </Link>
+          );
+        })}
+    </nav>
+  );
+}
+
 function Today() {
   const locale = useLocale();
   const [now, setNow] = useState(() => new Date());
@@ -106,7 +147,7 @@ function Today() {
   }, []);
 
   return (
-    <time dateTime={now.toISOString()} className="panel hidden items-center gap-2 px-4 text-sm text-ink-muted desk:flex">
+    <time dateTime={now.toISOString()} className="panel hidden items-center gap-2 px-4 text-sm text-ink-muted min-[90rem]:flex">
       <Icon name="clock" className="size-4" />
       {now.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" })}
       <span className="font-semibold text-ink tabular-nums">

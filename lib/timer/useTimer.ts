@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { findChapter } from "@/data/sample-courses";
+import { findFile } from "@/lib/courses/catalog";
+import { loadedCourses } from "@/lib/courses/useCourses";
 import { recordSession } from "@/lib/sessions";
 import { settingsStore, toDurations } from "@/lib/settings";
 import { createStore } from "@/lib/storage";
@@ -38,12 +39,19 @@ function currentState(): TimerState {
   return load(timerStore.get(), currentDurations());
 }
 
+/** The file being studied. If the course list could not be loaded, the saved choice is trusted. */
+function pickedFile(): string | null {
+  const year = yearStore.get();
+  const id = year ? studyStore.get()[year] : undefined;
+  if (!year || !id) return null;
+  const { status, subjects } = loadedCourses(year);
+  return status === "ready" && !findFile(subjects, id) ? null : id;
+}
+
 function onComplete(done: Completion) {
   if (done.mode === "focus") {
-    const year = yearStore.get();
-    const found = year ? findChapter(year, studyStore.get()[year]) : null;
     recordSession({
-      chapterId: found?.chapter.id ?? null,
+      chapterId: pickedFile(),
       endedAt: done.endedAt,
       minutes: Math.round(done.durationMs / 60_000),
     });

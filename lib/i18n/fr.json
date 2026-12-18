@@ -12,6 +12,10 @@
     "changeYear": "Changer d'année, année actuelle : {year}"
   },
   "nav": {
+    "galaxy": "Galaxie",
+    "semester": "Semestre",
+    "allFiles": "Tous les fichiers",
+    "courses": "Cours partagés par",
     "menu": "Menu",
     "pages": "Pages",
     "shortcuts": "Accès rapide aux matières",
@@ -23,7 +27,37 @@
   "subjects": {
     "studied": "{done} sur {total} étudiés",
     "done": "étudié",
-    "start": "Étudier : {chapter}"
+    "semester": "Semestre {number}",
+    "all": "Toutes les matières",
+    "missing": "Cette matière n'existe pas en {year}."
+  },
+  "courses": {
+    "loading": "Chargement des cours…",
+    "error": "Les cours n'ont pas pu être chargés.",
+    "retry": "Réessayer"
+  },
+  "galaxy": {
+    "intro": "Chaque étoile est une matière. Son anneau se remplit à chaque fichier étudié.",
+    "count": "{done} sur {total}"
+  },
+  "files": {
+    "types": {"Cours": "Cours", "TD": "TD", "TP": "TP", "Correction": "Correction", "Examen": "Examen", "Résumé": "Résumé"},
+    "title": "Titre",
+    "type": "Type",
+    "size": "Taille",
+    "studied": "Étudié",
+    "actions": "Actions",
+    "search": "Chercher un fichier",
+    "filter": "Filtrer par type",
+    "found": "Fichiers trouvés : {count}",
+    "none": "Aucun fichier trouvé.",
+    "older": "Anciennes versions",
+    "olderNote": "Cours des années passées. Ils ne comptent pas dans la progression.",
+    "study": "Étudier",
+    "studyFile": "Étudier {title}",
+    "open": "Ouvrir le PDF",
+    "openFile": "Ouvrir le PDF {title} (nouvel onglet)",
+    "markStudied": "Étudié : {title}"
   },
   "year": {
     "heading": "En quelle année es-tu ?",
@@ -34,9 +68,8 @@
   "study": {
     "heading": "Qu'étudies-tu ?",
     "subject": "Matière",
-    "chapter": "Chapitre",
-    "none": "Aucun choix",
-    "sampleNote": "Données d'exemple : les vrais cours arrivent bientôt."
+    "file": "Fichier",
+    "none": "Aucun choix"
   },
   "timer": {
     "heading": "Minuteur",

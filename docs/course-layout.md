@@ -34,7 +34,7 @@ The subject is the folder name, usually in English or French with underscores.
 
 The same name can appear in both semesters (Algebre, Analyse, Cours-ASD-en-C and Systeme_d'exploitation in L1, Database in L2). These are different subjects, so a subject is identified by year, semester and name together.
 
-The short codes we build today also clash: Database and DataWareHouse both give `DAT`, DevAppRep and DevMobile both give `DEV`. Real data needs a small hand-written list of names and codes.
+Codes built automatically would clash (Database and DataWareHouse both give `DAT`), so each subject has a chosen code in `data/subject-codes.ts`.
 
 ## Types
 

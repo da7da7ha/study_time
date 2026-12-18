@@ -1,34 +1,27 @@
-import type { Chapter, Subject } from "@/data/sample-courses";
 import type { Session } from "@/lib/sessions";
+import type { Subject } from "./catalog";
 
-const SMALL_WORDS = new Set(["a", "au", "aux", "avec", "d", "de", "des", "du", "en", "et", "l", "la", "le", "les", "pour"]);
+/** A "studied" box ticked or unticked by hand, and when. */
+export type Marks = Record<string, { studied: boolean; at: number }>;
 
-/** A short label such as "BD" or "RES", used where the full name does not fit. */
-export function subjectCode(name: string): string {
-  const words = name
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter((w) => w && !SMALL_WORDS.has(w.toLowerCase()));
-  const code = words.length === 1 ? words[0].slice(0, 3) : words.slice(0, 3).map((w) => w[0]).join("");
-  return code.toUpperCase();
-}
-
-/** Chapters with at least one finished focus session. */
-export function studiedIds(sessions: readonly Session[]): Set<string> {
-  return new Set(sessions.flatMap((s) => s.chapterId ?? []));
-}
-
-/** Ids are {year}/{semester}/{subject}/{type}/{file}. */
-export function groupByType(subject: Subject): { type: string; chapters: Chapter[] }[] {
-  const groups = new Map<string, Chapter[]>();
-  for (const chapter of subject.chapters) {
-    const type = chapter.id.slice(subject.id.length + 1).split("/")[0];
-    groups.set(type, [...(groups.get(type) ?? []), chapter]);
+/** A file is studied after a finished session or a tick. The latest of the two wins, so unticking always works. */
+export function studiedIds(sessions: readonly Session[], marks: Marks): Set<string> {
+  const ids = new Set(Object.keys(marks).filter((id) => marks[id].studied));
+  for (const { chapterId, endedAt } of sessions) {
+    if (chapterId && endedAt > (marks[chapterId]?.at ?? -Infinity)) ids.add(chapterId);
   }
-  return [...groups].map(([type, chapters]) => ({ type, chapters }));
+  return ids;
 }
 
-export function nextChapter(subject: Subject, studied: ReadonlySet<string>): Chapter | null {
-  return subject.chapters.find((c) => !studied.has(c.id)) ?? subject.chapters[0] ?? null;
+export function countStudied(subject: Pick<Subject, "files">, studied: ReadonlySet<string>): { done: number; total: number } {
+  return { done: subject.files.filter((f) => studied.has(f.id)).length, total: subject.files.length };
+}
+
+/** Evenly spaced points, clockwise from the top, in percent of their box. */
+export function circle(count: number, radius: number): { x: number; y: number }[] {
+  const round = (n: number) => Math.round(n * 100) / 100;
+  return Array.from({ length: count }, (_, i) => {
+    const angle = (2 * Math.PI * i) / count;
+    return { x: round(50 + radius * Math.sin(angle)), y: round(50 - radius * Math.cos(angle)) };
+  });
 }

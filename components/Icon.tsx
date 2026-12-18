@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 const icons = {
   study: <path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h1a3 3 0 0 1 0 6h-1.5M8 3v2M13 3v2" />,
   subjects: <path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z" />,
+  galaxy: <path d="M12 4.5h.01M18.5 8.5h.01M18.5 15.5h.01M12 19.5h.01M5.5 15.5h.01M5.5 8.5h.01M12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" />,
   radio: <path d="M4 9h16v11H4zM7 9l9-5M8 14.5h.01M12 13h5M12 16h5" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,

@@ -3,7 +3,7 @@
 import { createStore } from "./storage";
 
 export type Session = {
-  /** Path-style id, e.g. "L1/Semestre1/Subject/Cours/Chapter 1". Null when no chapter was picked. */
+  /** Id of a course file, e.g. "L1/Semestre2/Algebre/1-Matrices.pdf". Null when nothing was picked. */
   chapterId: string | null;
   endedAt: number;
   minutes: number;

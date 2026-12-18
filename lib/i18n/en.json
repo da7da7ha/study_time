@@ -12,6 +12,10 @@
     "changeYear": "Change year, current year: {year}"
   },
   "nav": {
+    "galaxy": "Galaxy",
+    "semester": "Semester",
+    "allFiles": "All files",
+    "courses": "Courses shared by",
     "menu": "Menu",
     "pages": "Pages",
     "shortcuts": "Subject shortcuts",
@@ -23,7 +27,37 @@
   "subjects": {
     "studied": "{done} of {total} studied",
     "done": "studied",
-    "start": "Study: {chapter}"
+    "semester": "Semester {number}",
+    "all": "All subjects",
+    "missing": "This subject does not exist in {year}."
+  },
+  "courses": {
+    "loading": "Loading the courses…",
+    "error": "The courses could not be loaded.",
+    "retry": "Try again"
+  },
+  "galaxy": {
+    "intro": "Each star is a subject. Its ring fills with every file you study.",
+    "count": "{done} of {total}"
+  },
+  "files": {
+    "types": {"Cours": "Course", "TD": "TD", "TP": "TP", "Correction": "Correction", "Examen": "Exam", "Résumé": "Summary"},
+    "title": "Title",
+    "type": "Type",
+    "size": "Size",
+    "studied": "Studied",
+    "actions": "Actions",
+    "search": "Search for a file",
+    "filter": "Filter by type",
+    "found": "Files found: {count}",
+    "none": "No file found.",
+    "older": "Older versions",
+    "olderNote": "Courses from past years. They do not count in your progress.",
+    "study": "Study this",
+    "studyFile": "Study this: {title}",
+    "open": "Open PDF",
+    "openFile": "Open PDF: {title} (new tab)",
+    "markStudied": "Studied: {title}"
   },
   "year": {
     "heading": "Which year are you in?",
@@ -34,9 +68,8 @@
   "study": {
     "heading": "What are you studying?",
     "subject": "Subject",
-    "chapter": "Chapter",
-    "none": "Nothing picked",
-    "sampleNote": "Sample data: the real courses are coming soon."
+    "file": "File",
+    "none": "Nothing picked"
   },
   "timer": {
     "heading": "Timer",

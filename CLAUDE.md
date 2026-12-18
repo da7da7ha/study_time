@@ -15,7 +15,7 @@ Read this whole file before doing anything. Work one step at a time (see Build o
 - Next.js (App Router) with TypeScript (strict) and Tailwind CSS
 - Server routes (`app/api/*`) hold all secret keys. Hosting target: Vercel free plan. (GitHub Pages is static only and cannot run the server routes.)
 - Progress, settings and chosen year are stored in `localStorage`. No database for now.
-- Galaxy: SVG or canvas with `d3-force`. Start with subject clusters, then chapter points.
+- Galaxy: plain SVG and links in a fixed circle, one star per subject. No physics library.
 - Languages: French and English with a switch. Default French. All interface text lives in translation files, never hardcoded in components. Course content stays in its original language.
 
 ## Design: "Paper and moss" (light theme)
@@ -28,9 +28,9 @@ Calm, warm, low glare. One accent color for focus, and a different warm color fo
 | paper-line | `#DDD7C7` | ring track, borders, lines |
 | ink | `#1F2A24` | main text |
 | ink-muted | `#5E665B` | secondary text (verify at least 4.5:1 contrast on paper, darken if not) |
-| moss | `#3F7A5A` | focus accent, lit galaxy points |
+| moss | `#3F7A5A` | focus accent, studied part of the galaxy rings |
 | clay | `#D08A5B` | break accent |
-| node-off | `#CFC8B6` | chapters not studied yet |
+| node-off | `#CFC8B6` | files not studied yet |
 
 Rules:
 - Flat design. No gradients, glows or neon. No red near the timer.
@@ -45,7 +45,8 @@ Design skills: if the `ui-ux-pro-max` skill is installed, use it for layout, typ
 
 1. **Year choice.** First visit asks 1st, 2nd or 3rd year. Saved in `localStorage`, changeable from the header.
 2. **Timer (main screen).** Pomodoro 25 / 5 / 15, adjustable. A field "What are you studying?" lets the student pick a subject and chapter. Compute remaining time from timestamps (`Date.now()`), not by counting `setInterval` ticks, so it stays correct when the tab is in the background. Show the remaining time in `document.title`. A soft chime at the end is optional and off by default.
-3. **Galaxy.** One cluster per subject, one point per chapter or document. A finished focus session on a chapter lights that point. Show counts per subject and a simple "least studied" hint. Chapter ids must be stable (derived from the repo path).
+3. **Galaxy.** One star per subject of the chosen year, with its code and full name. A ring shows how many of the subject's files are studied. Clicking a star opens the subject page: a table of every PDF by type, with search, filters, a "studied" box, "Study this" and "Open PDF". A file is studied when a finished focus session is saved for it or when its box is ticked; the latest of the two wins. Older versions never count. File ids must be stable (year and exact repo path). Later: a simple "least studied" hint.
+   - Subject codes are in `data/subject-codes.ts`. The browser loads only the chosen year's index.
 4. **Music.** YouTube IFrame Player with a few playlists chosen by us.
    - The player must stay visible and at least 200 x 200 px. Do NOT hide it, clip it, or extract audio. This is required by YouTube's API policies.
    - Search with the YouTube Data API is a later, optional step (about 100 quota units per search, 10,000 units per day shared by all users).
