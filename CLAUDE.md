@@ -82,6 +82,7 @@ Design skills: `ui-ux-pro-max`, if installed, may help with layout, typography, 
    - Names that would cover others are hidden. File names show from a certain zoom. A subject always shows its code.
    - Dots float slowly, can be dragged, and drift back when released. The view pans and zooms. With reduced motion nothing floats, but dragging works.
    - The galaxy always uses its whole frame. An open corner radio floats above it, and the graph is fitted beside it (`.sky-clear` in `globals.css`).
+   - Next.js keeps visited pages hidden in `#main`, so never style the frame from a page's content (`#main:has(table)`): it also matches hidden pages. Use the path, like `data-full` in `AppShell`. Check layout by clicking from page to page, not only by opening addresses.
    - Clicking a file opens a small card with "Study this" and "Open PDF". With the keyboard, files are reached from their subject's table.
    - `lib/courses/useFloatingGraph.ts` moves the SVG directly at each frame, without React. Keep it that way: rendering 250 dots through React 60 times a second would be slow.
    - Clicking a subject opens its page: a plain table of its files, grouped by type, with search, filters, a "studied" checkbox, "Study this" and "Open PDF".
@@ -111,7 +112,7 @@ Design skills: `ui-ux-pro-max`, if installed, may help with layout, typography, 
 
 ## Course data
 
-Source repos (public, by `aliknis`, who invites reuse; credit him in the footer and link to the repos):
+Source repos (public, by `aliknis`, who invites reuse; credited in `README.md`, not on the site, at the user's request):
 
 - `aliknis/ISIMM-L1-Info-Cours`
 - `aliknis/ISIMM-L2-Info-Cours`
@@ -143,7 +144,7 @@ Never expose keys to the browser: no `NEXT_PUBLIC_` prefix on any of them.
 
 ## Reference project
 
-The layout follows Rayen's site, with Rayen's permission. Our colors and code are our own, and we credit the project ([repo](https://github.com/Rayen12348/ghir-a9ra-barka), [live site](https://rayen12348.github.io/ghir-a9ra-barka/)).
+The layout follows Rayen's site, with Rayen's permission. Our colors and code are our own, and we credit the project in `README.md`, not on the site ([repo](https://github.com/Rayen12348/ghir-a9ra-barka), [live site](https://rayen12348.github.io/ghir-a9ra-barka/)).
 
 ## Working rules
 

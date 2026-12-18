@@ -15,14 +15,12 @@
     "galaxy": "Galaxie",
     "semester": "Semestre",
     "allFiles": "Tous les fichiers",
-    "courses": "Cours partagés par",
     "menu": "Menu",
     "pages": "Pages",
     "shortcuts": "Accès rapide aux matières",
     "studyRoom": "Salle d'étude",
     "subjects": "Matières",
-    "changeYear": "changer d'année",
-    "credit": "Mise en page inspirée de"
+    "changeYear": "changer d'année"
   },
   "subjects": {
     "studied": "{done} sur {total} étudiés",

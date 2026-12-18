@@ -72,8 +72,9 @@ body {
     width: auto;
   }
 
-  /* Room at the end of the page, so nothing stays under the corner radio. */
-  body:has([data-radio="open"]) #main:not(:has(.sky)) {
+  /* Room at the end of the page, so nothing stays under the corner radio. The galaxy goes behind it.
+     Never look for a page's content with :has() here: Next.js keeps visited pages hidden in #main. */
+  body:has([data-radio="open"]) #main:not([data-full]) {
     padding-bottom: 21rem;
     scroll-padding-bottom: 21rem;
   }
@@ -148,11 +149,6 @@ body {
   html:has(.help[data-open]) {
     overflow: hidden;
   }
-}
-
-/* Room for the floating button after the last line of a page. */
-#main:has(table) {
-  padding-bottom: 5rem;
 }
 
 /* The radio's slice of wood turns while music plays, and stops where it is. */

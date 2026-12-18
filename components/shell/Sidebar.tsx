@@ -14,7 +14,7 @@ import { format } from "@/lib/i18n/messages";
 import { useT } from "@/lib/i18n/useLocale";
 import { pickChapter, studyStore } from "@/lib/study";
 import { useStudied } from "@/lib/studied";
-import { years, type Year } from "@/lib/year";
+import type { Year } from "@/lib/year";
 
 type Props = { year: Year; open: boolean; onNavigate: () => void; onChangeYear: () => void };
 
@@ -23,8 +23,6 @@ const links = [
   { href: "/matieres", icon: "subjects", label: "subjects" },
   { href: "/galaxie", icon: "galaxy", label: "galaxy" },
 ] as const;
-
-const credit = "underline underline-offset-2 hover:text-ink";
 
 /** Always visible on wide screens. On small ones the menu button shows it above the page, pushing it down. */
 export function Sidebar({ year, open, onNavigate, onChangeYear }: Props) {
@@ -87,22 +85,6 @@ export function Sidebar({ year, open, onNavigate, onChangeYear }: Props) {
           {year} · {t.nav.changeYear}
         </button>
         <LanguageSwitch />
-      </div>
-      <div className="border-t-2 border-paper-line px-4 py-2.5 text-xs text-ink-muted">
-        <p>
-          {t.nav.courses} aliknis :{" "}
-          {years.map((y) => (
-            <a key={y} href={`https://github.com/aliknis/ISIMM-${y}-Info-Cours`} target="_blank" rel="noreferrer" className={`mr-1.5 ${credit}`}>
-              {y}
-            </a>
-          ))}
-        </p>
-        <p>
-          {t.nav.credit}{" "}
-          <a href="https://github.com/Rayen12348/ghir-a9ra-barka" target="_blank" rel="noreferrer" className={credit}>
-            ghir-a9ra-barka
-          </a>
-        </p>
       </div>
     </div>
   );

@@ -15,14 +15,12 @@
     "galaxy": "Galaxy",
     "semester": "Semester",
     "allFiles": "All files",
-    "courses": "Courses shared by",
     "menu": "Menu",
     "pages": "Pages",
     "shortcuts": "Subject shortcuts",
     "studyRoom": "Study room",
     "subjects": "Subjects",
-    "changeYear": "change year",
-    "credit": "Layout inspired by"
+    "changeYear": "change year"
   },
   "subjects": {
     "studied": "{done} of {total} studied",

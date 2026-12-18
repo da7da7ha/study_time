@@ -24,7 +24,8 @@ function Details({ year, slug }: { year: Year; slug: string }) {
   const count = subject && countStudied(subject, studied);
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-4 sm:p-8">
+    // The space at the end keeps the last line out of the floating button's way.
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 p-4 pb-24 sm:p-8 sm:pb-28">
       <Link href="/matieres" className="self-start py-1 text-sm text-ink-muted underline underline-offset-4 hover:text-ink">
         {t.subjects.all}
       </Link>

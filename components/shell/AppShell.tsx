@@ -73,7 +73,8 @@ type DeskProps = { year: Year; radioOpen: boolean; setRadioOpen: (open: boolean)
 function Desk({ year, radioOpen, setRadioOpen, children }: DeskProps) {
   const { state, folding } = useTimerContext();
   const wide = useWide();
-  const inStudyRoom = usePathname() === "/";
+  const path = usePathname();
+  const inStudyRoom = path === "/";
   const [menuOpen, setMenuOpen] = useState(false);
   const [changingYear, setChangingYear] = useState(false);
   const radioInline = wide && inStudyRoom;
@@ -96,7 +97,7 @@ function Desk({ year, radioOpen, setRadioOpen, children }: DeskProps) {
         <Sidebar year={year} open={menuOpen} onNavigate={closeMenu} onChangeYear={() => setChangingYear(true)} />
         <div className="panel relative isolate flex min-w-0 flex-1 flex-col desk:overflow-hidden">
           <PageCorner shown={state.mode !== "focus"} late={folding} />
-          <main id="main" tabIndex={-1} className="flex flex-1 flex-col pr-(--help-shift) outline-none desk:overflow-y-auto">
+          <main id="main" tabIndex={-1} data-full={path === "/galaxie" || undefined} className="flex flex-1 flex-col pr-(--help-shift) outline-none desk:overflow-y-auto">
             {children}
           </main>
         </div>
