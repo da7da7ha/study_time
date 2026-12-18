@@ -18,8 +18,10 @@ import {
   restore,
   skip,
   start,
+  switchMode,
   tick,
   type Completion,
+  type Mode,
   type TimerState,
 } from "./engine";
 
@@ -118,6 +120,7 @@ export function useTimer() {
     endFold: useCallback(() => setFolding(false), []),
     toggle: useCallback(() => act((s, t) => (s.status === "running" ? pause(s, t) : start(s, t))), [act]),
     reset: useCallback(() => act((s) => reset(s, currentDurations())), [act]),
+    switchMode: useCallback((mode: Mode) => act((s) => switchMode(s, mode, currentDurations())), [act]),
     skip: useCallback(() => act((s) => skip(s, currentDurations())), [act]),
   };
 }

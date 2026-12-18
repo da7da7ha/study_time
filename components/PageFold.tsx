@@ -7,17 +7,14 @@ import { flapPoints, foldLength } from "@/lib/tree/fold";
 const WAIT_MS = 500;
 const FOLD_MS = 1000;
 
-type Props = { folding: boolean; isBreak: boolean; onDone: () => void };
-
 /**
- * Turns the page over once when a focus session ends, and leaves a folded corner during breaks.
+ * Turns the page over once when a focus session ends.
  * It stays under the radio: YouTube's rules forbid drawing anything over the player.
  */
-export function PageFold({ folding, isBreak, onDone }: Props) {
+export function PageFold({ onDone }: { onDone: () => void }) {
   const flapRef = useRef<SVGPolygonElement>(null);
 
   useEffect(() => {
-    if (!folding) return;
     const begin = performance.now() + WAIT_MS;
     let frame = requestAnimationFrame(function draw(now) {
       const t = Math.min(1, Math.max(0, (now - begin) / FOLD_MS));
@@ -29,26 +26,28 @@ export function PageFold({ folding, isBreak, onDone }: Props) {
       else onDone();
     });
     return () => cancelAnimationFrame(frame);
-  }, [folding, onDone]);
+  }, [onDone]);
 
   return (
-    <>
-      {folding && (
-        <svg data-fold="sheet" aria-hidden="true" className="pointer-events-none fixed inset-0 z-5 size-full">
-          <polygon ref={flapRef} className="fill-clay" />
-        </svg>
-      )}
-      <svg
-        data-fold="corner"
-        viewBox="0 0 10 10"
-        aria-hidden="true"
-        className={`pointer-events-none fixed bottom-0 left-0 -z-1 size-12 origin-bottom-left transition-transform duration-300 ease-out sm:size-16 ${
-          isBreak ? "scale-100" : "scale-0"
-        } ${folding ? "delay-[1400ms]" : ""}`}
-      >
-        <path d="M0 0L0 10L10 10Z" className="fill-paper-line" />
-        <path d="M0 0L10 0L10 10Z" className="fill-clay" />
-      </svg>
-    </>
+    <svg data-fold="sheet" aria-hidden="true" className="pointer-events-none fixed inset-0 z-5 size-full">
+      <polygon ref={flapRef} className="fill-clay" />
+    </svg>
+  );
+}
+
+/** The folded corner that stays during a break. It sits behind the text of its panel. */
+export function PageCorner({ shown, late }: { shown: boolean; late: boolean }) {
+  return (
+    <svg
+      data-fold="corner"
+      viewBox="0 0 10 10"
+      aria-hidden="true"
+      className={`pointer-events-none fixed bottom-0 left-0 -z-1 size-12 origin-bottom-left transition-transform duration-300 ease-out sm:size-16 desk:absolute ${
+        shown ? "scale-100" : "scale-0"
+      } ${late ? "delay-[1400ms]" : ""}`}
+    >
+      <path d="M0 0L0 10L10 10Z" className="fill-paper-line" />
+      <path d="M0 0L10 0L10 10Z" className="fill-clay" />
+    </svg>
   );
 }

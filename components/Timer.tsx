@@ -4,17 +4,14 @@ import { useEffect } from "react";
 import { format } from "@/lib/i18n/messages";
 import { useT } from "@/lib/i18n/useLocale";
 import { LONG_BREAK_EVERY } from "@/lib/settings";
-import { useTimer } from "@/lib/timer/useTimer";
+import { clock } from "@/lib/timer/clock";
+import type { Mode } from "@/lib/timer/engine";
 import { useSessionsToday } from "@/lib/tree/useSessionsToday";
-import { PageFold } from "./PageFold";
+import { Icon } from "./Icon";
+import { useTimerContext } from "./TimerProvider";
 import { TreeTimer } from "./TreeTimer";
 
-function clock(ms: number): string {
-  const total = Math.ceil(ms / 1000);
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
-}
+const modes: readonly Mode[] = ["focus", "shortBreak", "longBreak"];
 
 function isTyping(target: EventTarget | null): boolean {
   return (
@@ -25,21 +22,13 @@ function isTyping(target: EventTarget | null): boolean {
 
 export function Timer() {
   const t = useT();
-  const { state, remainingMs, folding, endFold, toggle, reset, skip } = useTimer();
+  const { state, remainingMs, folding, toggle, reset, skip, switchMode } = useTimerContext();
   const today = useSessionsToday();
   const display = clock(remainingMs);
   const modeLabel = t.timer.modes[state.mode];
   const isBreak = state.mode !== "focus";
   const progress = state.durationMs > 0 ? Math.min(1, Math.max(0, 1 - remainingMs / state.durationMs)) : 0;
   const done = state.focusCount % LONG_BREAK_EVERY;
-
-  useEffect(() => {
-    document.documentElement.dataset.mode = isBreak ? "break" : "focus";
-  }, [isBreak]);
-
-  useEffect(() => {
-    document.title = state.status === "idle" ? t.header.appName : `${display} · ${modeLabel}`;
-  }, [display, modeLabel, state.status, t.header.appName]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -60,13 +49,27 @@ export function Timer() {
         {t.timer.heading}
       </h2>
 
-      <p className="flex items-center gap-2 text-sm font-medium tracking-widest text-ink uppercase">
-        <span aria-hidden="true" className="size-2.5 rounded-full bg-accent" />
-        {modeLabel}
-      </p>
-      <p aria-live="polite" className="sr-only">
-        {t.timer.announce[state.mode]}
-      </p>
+      <div role="group" aria-label={t.timer.modeGroup} className="flex rounded-xl border-2 border-paper-line p-0.5">
+        {modes.map((mode) => {
+          const active = mode === state.mode;
+          return (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={active}
+              // A session that has started must be reset or skipped, so a stray click cannot lose it.
+              disabled={!active && state.status !== "idle"}
+              onClick={() => switchMode(mode)}
+              className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[9px] px-2 text-xs transition-colors duration-150 disabled:cursor-not-allowed sm:px-3 sm:text-sm ${
+                active ? "bg-paper-line font-medium text-ink" : "text-ink-muted enabled:hover:text-ink"
+              }`}
+            >
+              {active && <span aria-hidden="true" className="size-2 rounded-full bg-accent" />}
+              {t.timer.modes[mode]}
+            </button>
+          );
+        })}
+      </div>
 
       <div className="relative size-72 sm:size-80 lg:size-88">
         <TreeTimer finished={today} isBreak={isBreak} progress={progress} closing={folding} />
@@ -85,23 +88,26 @@ export function Timer() {
         <button
           type="button"
           onClick={reset}
-          className="min-h-11 cursor-pointer rounded-full px-2 text-ink-muted sm:px-4 transition-colors duration-150 hover:text-ink"
+          className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-2 text-ink-muted transition-colors duration-150 hover:text-ink sm:px-4"
         >
-          {t.timer.reset}
+          <Icon name="reset" className="size-5 sm:hidden" />
+          <span className="sr-only sm:not-sr-only">{t.timer.reset}</span>
         </button>
         <button
           type="button"
           onClick={toggle}
-          className="min-h-12 min-w-32 cursor-pointer sm:min-w-36 rounded-full bg-ink px-6 text-lg font-medium text-paper transition-opacity duration-150 hover:opacity-90"
+          className="min-h-12 flex min-w-32 cursor-pointer items-center justify-center gap-2 rounded-xl bg-ink px-5 text-lg font-medium text-paper transition-opacity duration-150 hover:opacity-90 sm:min-w-36"
         >
+          <Icon name={state.status === "running" ? "pause" : "play"} />
           {primaryLabel}
         </button>
         <button
           type="button"
           onClick={skip}
-          className="min-h-11 cursor-pointer rounded-full px-2 text-ink-muted sm:px-4 transition-colors duration-150 hover:text-ink"
+          className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-2 text-ink-muted transition-colors duration-150 hover:text-ink sm:px-4"
         >
-          {t.timer.skip}
+          <Icon name="next" className="size-5 sm:hidden" />
+          <span className="sr-only sm:not-sr-only">{t.timer.skip}</span>
         </button>
       </div>
 
@@ -118,8 +124,6 @@ export function Timer() {
         <p className="sr-only">{format(t.timer.cycle, { done, total: LONG_BREAK_EVERY })}</p>
         <p className="text-sm text-ink-muted">{t.timer.spaceHint}</p>
       </div>
-
-      <PageFold folding={folding} isBreak={isBreak} onDone={endFold} />
     </section>
   );
 }

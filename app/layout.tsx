@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Lora } from "next/font/google";
-import { MusicPanel } from "@/components/music/MusicPanel";
+import { AppShell } from "@/components/shell/AppShell";
 import { defaultLocale, messages } from "@/lib/i18n/messages";
 import "./globals.css";
 
@@ -19,9 +19,8 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={defaultLocale} className={`${inter.variable} ${lora.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">
-        {children}
-        <MusicPanel />
+      <body className="min-h-full">
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

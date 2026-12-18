@@ -14,10 +14,10 @@ export function TimerSettings() {
   const settings = settingsStore.use();
 
   return (
-    <details className="w-full max-w-md rounded-xl border border-paper-line">
+    <details className="w-full max-w-md rounded-xl border-2 border-paper-line">
       <summary className="min-h-11 cursor-pointer px-4 py-3 font-medium">{t.settings.heading}</summary>
       <div className="flex flex-col gap-4 border-t border-paper-line px-4 py-4">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 desk:grid-cols-1">
           {fields.map(({ key, label }) => (
             <label key={key} className="flex flex-col gap-1 text-sm text-ink-muted">
               {t.settings[label]}

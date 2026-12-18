@@ -62,6 +62,11 @@ export function skip(s: TimerState, d: Durations): TimerState {
   return idle("focus", d, s.focusCount);
 }
 
+/** Picks a mode by hand. A session that has started is kept: it must be reset or skipped first. */
+export function switchMode(s: TimerState, mode: Mode, d: Durations): TimerState {
+  return s.status === "idle" ? idle(mode, d, s.focusCount) : s;
+}
+
 export function tick(s: TimerState, d: Durations, now: number): { state: TimerState; completed: Completion | null } {
   if (s.status !== "running" || s.endsAt === null || now < s.endsAt) return { state: s, completed: null };
 

@@ -20,3 +20,10 @@ export const studyStore = createStore<StudyChoice>(
   },
   empty,
 );
+
+export function pickChapter(year: Year, chapterId: string | undefined) {
+  const next = { ...studyStore.get() };
+  if (chapterId) next[year] = chapterId;
+  else delete next[year];
+  studyStore.set(next);
+}

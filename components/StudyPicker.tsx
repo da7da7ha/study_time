@@ -2,7 +2,7 @@
 
 import { findChapter, sampleCourses } from "@/data/sample-courses";
 import { useT } from "@/lib/i18n/useLocale";
-import { studyStore } from "@/lib/study";
+import { pickChapter, studyStore } from "@/lib/study";
 import type { Year } from "@/lib/year";
 
 const selectClass =
@@ -15,12 +15,7 @@ export function StudyPicker({ year }: { year: Year }) {
   const found = findChapter(year, choice[year]);
   const subject = found?.subject ?? null;
 
-  const pick = (chapterId: string | undefined) => {
-    const next = { ...studyStore.get() };
-    if (chapterId) next[year] = chapterId;
-    else delete next[year];
-    studyStore.set(next);
-  };
+  const pick = (chapterId: string | undefined) => pickChapter(year, chapterId);
 
   return (
     <fieldset className="flex w-full max-w-md flex-col gap-3">

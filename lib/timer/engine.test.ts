@@ -9,6 +9,7 @@ import {
   restore,
   skip,
   start,
+  switchMode,
   tick,
   type Durations,
   type TimerState,
@@ -215,5 +216,20 @@ describe("load", () => {
 
   it("returns a fresh timer for broken data", () => {
     expect(load("nope", d)).toEqual(initialState(d));
+  });
+});
+
+describe("switchMode", () => {
+  it("picks a mode by hand while idle, without counting a session", () => {
+    const s = { ...initialState(d), focusCount: 2 };
+    expect(switchMode(s, "longBreak", d)).toMatchObject({ mode: "longBreak", status: "idle", remainingMs: 15 * MIN, focusCount: 2 });
+    expect(switchMode(switchMode(s, "shortBreak", d), "focus", d)).toEqual(s);
+  });
+
+  it("never throws away a session that is running or paused", () => {
+    const running = start(initialState(d), T0);
+    expect(switchMode(running, "shortBreak", d)).toBe(running);
+    const paused = pause(running, T0 + MIN);
+    expect(switchMode(paused, "shortBreak", d)).toBe(paused);
   });
 });

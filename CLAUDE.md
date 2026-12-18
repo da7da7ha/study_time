@@ -101,8 +101,8 @@ Ideas worth learning from:
 - keyboard shortcuts, and a site that still opens offline
 
 Do not copy:
-- its visual design. Ours is Paper and moss, light theme, and must look clearly different.
-- its code. Write our own. Ask the user before reusing any part.
+- its colors, fonts and wallpaper. Ours is Paper and moss, light theme, with our own tree timer and page fold. Its **layout** (top bar, sidebar, panels, subject cards, graph) may be followed: Rayen agreed (December 2026).
+- its course content. Its code may be reused, also with Rayen's agreement; credit Rayen in the site and the README.
 - its hidden YouTube player. It breaks YouTube's rules, and ours must stay visible.
 
 ## Build order

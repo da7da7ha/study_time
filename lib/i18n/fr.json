@@ -11,6 +11,20 @@
     "languageLabel": "Langue",
     "changeYear": "Changer d'année, année actuelle : {year}"
   },
+  "nav": {
+    "menu": "Menu",
+    "pages": "Pages",
+    "shortcuts": "Accès rapide aux matières",
+    "studyRoom": "Salle d'étude",
+    "subjects": "Matières",
+    "changeYear": "changer d'année",
+    "credit": "Mise en page inspirée de"
+  },
+  "subjects": {
+    "studied": "{done} sur {total} étudiés",
+    "done": "étudié",
+    "start": "Étudier : {chapter}"
+  },
   "year": {
     "heading": "En quelle année es-tu ?",
     "intro": "On affiche les matières de ton année. Tu pourras changer plus tard.",
@@ -26,6 +40,7 @@
   },
   "timer": {
     "heading": "Minuteur",
+    "modeGroup": "Type de session",
     "modes": { "focus": "Concentration", "shortBreak": "Pause courte", "longBreak": "Pause longue" },
     "start": "Démarrer",
     "pause": "Pause",

@@ -11,6 +11,20 @@
     "languageLabel": "Language",
     "changeYear": "Change year, current year: {year}"
   },
+  "nav": {
+    "menu": "Menu",
+    "pages": "Pages",
+    "shortcuts": "Subject shortcuts",
+    "studyRoom": "Study room",
+    "subjects": "Subjects",
+    "changeYear": "change year",
+    "credit": "Layout inspired by"
+  },
+  "subjects": {
+    "studied": "{done} of {total} studied",
+    "done": "studied",
+    "start": "Study: {chapter}"
+  },
   "year": {
     "heading": "Which year are you in?",
     "intro": "We show the subjects of your year. You can change it later.",
@@ -26,6 +40,7 @@
   },
   "timer": {
     "heading": "Timer",
+    "modeGroup": "Session type",
     "modes": { "focus": "Focus", "shortBreak": "Short break", "longBreak": "Long break" },
     "start": "Start",
     "pause": "Pause",
