@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { helpOpen, nextFocus, place, type Box, type Screen } from "./panel";
+import { helpOpen, LARGE, nextFocus, place, type Box, type Screen } from "./panel";
 
 describe("helpOpen", () => {
   it("opens with the button and closes with X or Escape", () => {
@@ -50,30 +50,24 @@ describe("place", () => {
     expect(place(screen(375, 812, { view: { top: 20, height: 450 } })).panel).toEqual(box(0, 20, 375, 450));
   });
 
-  it("stops above a docked radio", () => {
-    expect(place(screen(375, 812, { radio: docked(375, 812) })).panel).toEqual(box(0, 0, 375, 512));
-    expect(place(screen(375, 812, { radio: docked(375, 812), view: { top: 0, height: 450 } })).panel.height).toBe(450);
+  it("covers the radio on a phone", () => {
+    expect(place(screen(375, 812, { radio: docked(375, 812) })).panel).toEqual(box(0, 0, 375, 812));
   });
 
   it("is a tall panel on the right of a large screen, under the top bar", () => {
     expect(place(screen(1440, 900)).panel).toEqual(box(990, 64, 440, 826));
   });
 
-  it("never touches the radio, panel or button, wherever the radio is", () => {
+  it("keeps the button off the radio, and the panel too on large screens", () => {
     for (const [w, h] of [[320, 640], [375, 812], [768, 1024], [1024, 768], [1248, 720], [1440, 900], [1920, 1080]]) {
       const radios = w < 1248 ? [docked(w, h), docked(w, h, 420)] : [{ box: box(w - 366, 64, 356, 340), docked: true }, { box: box(w - 372, h - 320, 352, 300), docked: true }];
       for (const radio of radios) {
-        const { panel, button, covers } = place(screen(w, h, { radio }));
-        expect(covers).toBe(false);
-        expect(apart(panel, radio.box), `panel ${w}x${h}`).toBe(true);
+        const { panel, button } = place(screen(w, h, { radio }));
+        if (w >= LARGE) expect(apart(panel, radio.box), `panel ${w}x${h}`).toBe(true);
         expect(apart(button, radio.box), `button ${w}x${h}`).toBe(true);
         expect(panel.left).toBeGreaterThanOrEqual(0);
       }
     }
-  });
-
-  it("says when it has to cover the radio: short screens, where the radio is part of the page", () => {
-    expect(place(screen(375, 560, { radio: { box: box(0, 700, 375, 300), docked: false } })).covers).toBe(true);
   });
 
   it("moves the page aside only when enough of it stays", () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countToday, MAX_RINGS, ringPath, treeLayout } from "./rings";
+import { countToday, MAX_RINGS, ringPath, SLICE_BARK, SLICE_PICTURE, sliceRings, treeLayout } from "./rings";
 
 const at = (day: number, h: number, m = 0) => new Date(2026, 11, day, h, m).getTime();
 const ended = (t: number) => ({ endedAt: t });
@@ -59,5 +59,17 @@ describe("ringPath", () => {
   it("draws the same closed shape every time", () => {
     expect(ringPath(20)).toBe(ringPath(20));
     expect(ringPath(20)).toMatch(/^M.*Z$/);
+  });
+});
+
+describe("sliceRings", () => {
+  it("has one ring per session, between the picture and the bark", () => {
+    expect(sliceRings(0)).toEqual([]);
+    for (const count of [1, 6, MAX_RINGS, MAX_RINGS + 9]) {
+      const rings = sliceRings(count);
+      expect(rings).toHaveLength(Math.min(count, MAX_RINGS));
+      expect(rings[0]).toBeGreaterThan(SLICE_PICTURE);
+      expect(rings.at(-1)).toBeLessThan(SLICE_BARK);
+    }
   });
 });

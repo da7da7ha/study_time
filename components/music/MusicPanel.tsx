@@ -3,18 +3,16 @@
 import { useEffect, useRef } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { useT } from "@/lib/i18n/useLocale";
-import { useSearch } from "@/lib/music/useSearch";
-import { useMusic } from "@/lib/music/useMusic";
-import { PLAYER_SIZE } from "@/lib/music/youtube";
-import { MusicSearch } from "./MusicSearch";
-import { WoodSlab } from "./WoodSlab";
+import { useMusic } from "@/lib/music/MusicProvider";
+import type { Track } from "@/lib/music/search";
+import { useSessionsToday } from "@/lib/tree/useSessionsToday";
+import { MusicPicker } from "./MusicPicker";
+import { SeekBar } from "./SeekBar";
+import { WoodSlice } from "./WoodSlice";
 
 type Props = { inline: boolean; open: boolean; onOpenChange: (open: boolean) => void };
 
-/**
- * The radio. `inline` gives it a place in the study room on wide screens; elsewhere it floats once opened.
- * It is one element that only changes style, so the player is never reloaded.
- */
+/** The radio. `inline` gives it a place in the study room on wide screens; elsewhere it floats once opened. */
 export function MusicPanel({ inline, open, onOpenChange }: Props) {
   if (!inline && !open) return null;
   return <Radio inline={inline} onOpenChange={onOpenChange} />;
@@ -23,8 +21,8 @@ export function MusicPanel({ inline, open, onOpenChange }: Props) {
 function Radio({ inline, onOpenChange }: Omit<Props, "open">) {
   const t = useT();
   const music = useMusic();
-  const { screenRef, track, phase, volume } = music;
-  const { search, run } = useSearch();
+  const { track, phase, volume } = music;
+  const sessions = useSessionsToday();
   const sectionRef = useRef<HTMLElement>(null);
   const openedByButton = useRef(!inline);
 
@@ -37,12 +35,6 @@ function Radio({ inline, onOpenChange }: Omit<Props, "open">) {
     }
   }, []);
 
-  // Once something is picked the radio counts as open, so it follows the student to other pages.
-  const opened = <T extends unknown[]>(play: (...args: T) => void) => (...args: T) => {
-    play(...args);
-    onOpenChange(true);
-  };
-
   const close = () => {
     music.stop();
     onOpenChange(false);
@@ -50,7 +42,8 @@ function Radio({ inline, onOpenChange }: Omit<Props, "open">) {
   };
 
   const on = phase === "playing" || phase === "loading";
-  const title = phase === "off" ? "" : phase === "error" ? t.music.error : track?.title || t.music.link;
+  const status =
+    phase === "off" ? t.music.choose : phase === "error" ? t.music.error : music.skipped ? t.music.skipped : t.music.status[phase];
 
   return (
     <section
@@ -58,66 +51,81 @@ function Radio({ inline, onOpenChange }: Omit<Props, "open">) {
       tabIndex={-1}
       aria-labelledby="radio-heading"
       data-radio={inline ? "inline" : "open"}
-      className="radio z-10 border-t-2 border-paper-line bg-paper px-2 pt-3 min-[360px]:px-3 desk:rounded-[14px] desk:border-2"
+      className="radio z-10 border-t-2 border-paper-line bg-paper px-2 pt-2 min-[360px]:px-3 desk:rounded-[14px] desk:border-2"
     >
       <div className="mx-auto max-w-[326px]">
-        <div className="relative isolate flex gap-2 pb-2 min-[360px]:gap-3">
-          <WoodSlab />
-          {/* YouTube's rules: at least 200 x 200 px, never clipped, and nothing drawn over the player. */}
-          <div className="box-content shrink-0 border-2 border-ink-muted bg-paper-line" style={{ width: PLAYER_SIZE, height: PLAYER_SIZE }}>
-            <div className="relative size-full">
-              <div ref={screenRef} data-testid="screen" />
-              {phase === "off" && (
-                <p className="absolute inset-0 flex items-center justify-center p-5 text-center text-sm text-ink">{t.music.choose}</p>
-              )}
-            </div>
-          </div>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <div className="flex items-center justify-between">
+        <div className="flex gap-3">
+          <WoodSlice image={track?.image ?? null} sessions={sessions} turning={phase === "playing"} />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
               <h2 id="radio-heading" className="font-serif font-semibold">
                 {t.music.heading}
               </h2>
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={5}
+                value={volume}
+                aria-label={t.music.volume}
+                title={t.music.volume}
+                onChange={(e) => music.setVolume(e.target.valueAsNumber)}
+                className="ml-auto h-8 w-18 min-w-0 cursor-pointer accent-ink-muted"
+              />
               <IconButton label={t.music.close} onClick={close} icon="close" className="-mr-1.5 w-8" />
             </div>
-            <div role="status" title={title} className="min-h-0 flex-1 text-sm leading-tight">
-              {phase !== "off" && phase !== "error" && <p className="text-xs text-ink-muted">{t.music.status[phase]}</p>}
-              <p className="line-clamp-3 font-medium wrap-anywhere">{title}</p>
-            </div>
-            <div className="flex items-center justify-between">
-              <IconButton label={t.music.previous} onClick={() => opened(music.step)(-1)} disabled={!music.canPlay} icon="previous" className="w-6 min-[360px]:w-8" />
-              <button
-                type="button"
-                aria-label={on ? t.music.pause : t.music.play}
-                title={on ? t.music.pause : t.music.play}
-                disabled={!music.canPlay}
-                onClick={opened(music.toggle)}
-                className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-ink text-paper transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:bg-node-off"
-              >
-                <Icon name={on ? "pause" : "play"} />
-              </button>
-              <IconButton label={t.music.next} onClick={() => opened(music.step)(1)} disabled={!music.canPlay} icon="next" className="w-6 min-[360px]:w-8" />
-            </div>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step={5}
-              value={volume}
-              aria-label={t.music.volume}
-              onChange={(e) => music.setVolume(e.target.valueAsNumber)}
-              className="h-10 w-full min-w-0 cursor-pointer accent-ink-muted"
-            />
+            <p role="status" className="text-xs text-ink-muted">
+              {status}
+            </p>
+            {track && <NowPlaying track={track} />}
           </div>
         </div>
-        <MusicSearch
-          search={search}
-          playingId={track?.id}
-          onSearch={(query) => void run(query)}
-          onPlayTracks={opened(music.playTracks)}
-          onPlayPlaylist={opened(music.playPlaylist)}
-        />
+        <div className="flex items-center gap-1 py-1">
+          <IconButton label={t.music.previous} onClick={music.previous} disabled={!track} icon="previous" className="w-9" />
+          <button
+            type="button"
+            aria-label={on ? t.music.pause : t.music.play}
+            title={on ? t.music.pause : t.music.play}
+            disabled={!track}
+            onClick={on ? music.pause : music.resume}
+            className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full bg-ink text-paper transition-opacity duration-150 hover:opacity-90 disabled:cursor-not-allowed disabled:bg-node-off"
+          >
+            <Icon name={on ? "pause" : "play"} />
+          </button>
+          <IconButton label={t.music.next} onClick={music.next} disabled={!music.hasNext} icon="next" className="w-9" />
+          <SeekBar />
+        </div>
+        {/* Once something plays the radio counts as open, so it follows the student to other pages. */}
+        <MusicPicker onPicked={() => onOpenChange(true)} />
       </div>
     </section>
+  );
+}
+
+/** Jamendo's terms and the licences ask for all of this: title, artist, licence, and a link to the track's page. */
+function NowPlaying({ track }: { track: Track }) {
+  const t = useT();
+  const newTab = `(${t.web.newTab})`;
+  return (
+    <div className="text-sm leading-tight">
+      <p title={track.title} className="line-clamp-2 font-medium wrap-anywhere">
+        {track.title}
+      </p>
+      <p title={track.artist} className="truncate text-ink-muted">
+        {track.artist}
+      </p>
+      <p className="flex flex-wrap gap-x-2 text-xs text-ink-muted">
+        {[
+          { href: track.page, text: t.music.onJamendo },
+          { href: track.licence.url, text: track.licence.name },
+        ].map(({ href, text }) => (
+          <a key={href} href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-6 items-center underline underline-offset-2 hover:text-ink">
+            {text}
+            <span className="sr-only"> {newTab}</span>
+          </a>
+        ))}
+      </p>
+    </div>
   );
 }
 
@@ -131,7 +139,7 @@ function IconButton({ label, onClick, disabled, icon, className }: IconButtonPro
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className={`flex h-11 shrink-0 cursor-pointer items-center justify-center text-ink-muted transition-colors duration-150 hover:text-ink disabled:cursor-not-allowed disabled:text-node-off ${className}`}
+      className={`flex h-10 shrink-0 cursor-pointer items-center justify-center text-ink-muted transition-colors duration-150 hover:text-ink disabled:cursor-not-allowed disabled:text-node-off ${className}`}
     >
       <Icon name={icon} />
     </button>

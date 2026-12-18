@@ -74,18 +74,18 @@ body {
 
   /* Room at the end of the page, so nothing stays under the corner radio. */
   body:has([data-radio="open"]) #main {
-    padding-bottom: 20rem;
-    scroll-padding-bottom: 20rem;
+    padding-bottom: 21rem;
+    scroll-padding-bottom: 21rem;
   }
 }
 
 @media (width < 78rem) {
   html:has([data-radio="open"]) {
-    scroll-padding-bottom: 20rem;
+    scroll-padding-bottom: 21rem;
   }
 
   body:has([data-radio="open"]) {
-    padding-bottom: 20rem;
+    padding-bottom: 21rem;
   }
 }
 
@@ -110,7 +110,7 @@ body {
   border-radius: 50%;
 }
 
-/* The assistant grows out of its button's corner. It only gets smaller than its place, so it never touches the radio. */
+/* The assistant grows out of its button's corner. */
 .help {
   visibility: hidden;
   opacity: 0;
@@ -129,7 +129,7 @@ body {
   transition-delay: 0s;
 }
 
-/* On small screens the assistant and the radio share the height. */
+/* The radio at the bottom shares the height with the assistant above it. */
 @media (width < 78rem) {
   body:has(.help[data-open]) .radio-results {
     max-height: 6rem;
@@ -146,6 +146,21 @@ body {
 /* Room for the floating button after the last line of a page. */
 #main:has(table) {
   padding-bottom: 5rem;
+}
+
+/* The radio's slice of wood turns while music plays, and stops where it is. */
+@keyframes slice-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.slice {
+  animation: slice-turn 30s linear infinite paused;
+}
+
+.slice[data-turning] {
+  animation-play-state: running;
 }
 
 /* A finished ring swells once as it closes. */
@@ -171,5 +186,9 @@ body {
 
   .help {
     transition: none;
+  }
+
+  .slice {
+    animation: none;
   }
 }

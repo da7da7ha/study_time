@@ -39,8 +39,6 @@ export type Placement = {
   button: Box;
   /** Room to leave free on the right of the page, so the timer is not under the panel. */
   shift: number;
-  /** The panel cannot avoid the radio here: the music must be paused. */
-  covers: boolean;
 };
 
 export const LARGE = 768;
@@ -53,7 +51,7 @@ const MIN_MAIN = 320;
 const overlap = (a: Box, b: Box) =>
   a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
 
-/** YouTube's rules forbid covering the player, so the radio always gets its room first. */
+/** On phones the panel fills the screen. On larger ones it leaves the radio free, so the music can be changed while chatting. */
 export function place({ width, height, view, radio, main }: Screen): Placement {
   const docked = radio?.docked ? radio.box : null;
   const across = docked !== null && docked.width > width * 0.9;
@@ -61,7 +59,7 @@ export function place({ width, height, view, radio, main }: Screen): Placement {
 
   let panel: Box;
   if (width < LARGE) {
-    panel = { left: 0, top: view.top, width, height: Math.max(0, Math.min(view.top + view.height, floor) - view.top) };
+    panel = { left: 0, top: view.top, width, height: view.height };
   } else {
     const right = docked && !across ? docked.left - GAP : width - GAP;
     const left = Math.max(GAP, right - PANEL);
@@ -82,6 +80,5 @@ export function place({ width, height, view, radio, main }: Screen): Placement {
     panel,
     button,
     shift: main.width - hidden >= MIN_MAIN ? hidden : 0,
-    covers: radio !== null && !radio.docked,
   };
 }

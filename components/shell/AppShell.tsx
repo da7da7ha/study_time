@@ -9,6 +9,7 @@ import { TimerProvider, useTimerContext } from "@/components/TimerProvider";
 import { YearChoice } from "@/components/YearChoice";
 import { YearDialog } from "@/components/YearDialog";
 import { useLocale, useT } from "@/lib/i18n/useLocale";
+import { MusicProvider } from "@/lib/music/MusicProvider";
 import { useIsClient } from "@/lib/storage";
 import { useWide } from "@/lib/useWide";
 import { yearStore, type Year } from "@/lib/year";
@@ -36,20 +37,22 @@ function Shell({ children }: { children: ReactNode }) {
 
   return (
     <TimerProvider>
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-paper"
-      >
-        {t.a11y.skipToMain}
-      </a>
-      {year ? (
-        <Desk year={year} radioOpen={radioOpen} setRadioOpen={setRadioOpen}>
-          {children}
-        </Desk>
-      ) : (
-        <FirstVisit />
-      )}
-      <HelpPanel year={year} layout={`${year !== null} ${radioOpen} ${path} ${wide}`} />
+      <MusicProvider>
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-ink focus:px-4 focus:py-2 focus:text-paper"
+        >
+          {t.a11y.skipToMain}
+        </a>
+        {year ? (
+          <Desk year={year} radioOpen={radioOpen} setRadioOpen={setRadioOpen}>
+            {children}
+          </Desk>
+        ) : (
+          <FirstVisit />
+        )}
+        <HelpPanel year={year} layout={`${year !== null} ${radioOpen} ${path} ${wide}`} />
+      </MusicProvider>
     </TimerProvider>
   );
 }
@@ -97,7 +100,7 @@ function Desk({ year, radioOpen, setRadioOpen, children }: DeskProps) {
             {children}
           </main>
         </div>
-        {/* Always the same element, in the same place in the tree: moving it would reload the player. */}
+        {/* Always the same place in the tree, so the radio keeps its search results from page to page. */}
         <aside className={radioInline ? "flex w-[356px] shrink-0 flex-col gap-2.5" : "contents"}>
           <MusicPanel inline={radioInline} open={radioOpen} onOpenChange={setRadioOpen} />
           {radioInline && (

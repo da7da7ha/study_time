@@ -9,7 +9,7 @@ Read this whole file before doing anything. Then run `git log --oneline` and `gi
 Done, all committed locally:
 1. Project skeleton: Next.js, Tailwind tokens, French and English switch.
 2. Year choice and timer, with the tree rings and the page fold when a focus session ends.
-3. Music panel ("radio"), with YouTube search and pasted links. Later redrawn as a wood slice with the player as its window, and the 4 stations were removed at the user's request.
+3. Music panel ("radio"). It first used YouTube; since 18 December 2026 it plays plain audio from Jamendo, with 5 stations and a search.
 4. Course index (part 1), then real courses, galaxy and subject pages (part 2).
    The galaxy was then changed from a fixed circle to a floating graph, at the user's request.
 5. Web search (Tavily) and 6. chatbot (Groq), two tabs of one floating panel, opened by a round button on every page. Details and things to check by hand: `docs/autopilot-log.md`.
@@ -83,14 +83,15 @@ Design skills: `ui-ux-pro-max`, if installed, may help with layout, typography, 
    - Clicking a subject opens its page: a plain table of its files, grouped by type, with search, filters, a "studied" checkbox, "Study this" and "Open PDF".
    - A file is studied when a finished focus session is saved for it or its box is ticked. The latest of the two wins. Older versions never count.
    - Subject codes are in `data/subject-codes.ts`. The browser loads only the chosen year's index.
-4. **Music.** YouTube IFrame Player, search, and pasted links. No fixed stations.
-   - The player is exactly 200 x 200 px, the smallest size YouTube allows, on the left of the radio. Title, play/pause and volume are next to it, the search is below. The wood rings are drawn behind it.
-   - Place: top right in the study room on wide screens, bottom right corner on other pages, docked at the bottom on small screens. Nothing loads from YouTube before a song is picked.
-   - The player stays visible and at least 200 x 200 px. Do NOT hide it, clip it, cover it, or extract audio: YouTube's API policies require this.
-   - It lives in the root layout (through `AppShell`), always at the same place in the tree, because moving it would reload it and stop the music.
-   - Search uses the YouTube Data API v3 from `app/api/music/search`, only when Enter is pressed, 15 searches per 10 minutes per IP. Google allows 100 searches per day for the whole site (December 2026).
-   - Answers are cached for 24 hours and never shown after that. Nothing from the API goes into `localStorage`.
-   - Without a key or quota, pasting a YouTube link still works.
+4. **Music.** Plain audio from Jamendo: 5 stations and a search. No video.
+   - Non-commercial only: no ads, no payments, no affiliate links on this site.
+   - Credit is required: the radio always shows the title, the artist, a link to the track's Jamendo page, and its Creative Commons licence with a link. A track without licence data is dropped on the server and never plays.
+   - `app/api/music/search` calls Jamendo API v3.0 (`/tracks`) with `JAMENDO_CLIENT_ID`. The ID never reaches the browser: `readTracks` removes Jamendo's app token from audio links and drops any track that would show the ID. The request address holds the ID, so never log it.
+   - Quota: 35,000 requests per month for the whole site. Jamendo is asked only on Enter or on a station click, 15 requests per 10 minutes per IP. Good answers are cached for 24 hours, errors never (Jamendo sends most errors with status 200). Do not store music or build offline listening: the terms forbid it.
+   - Stations are in `lib/music/stations.ts`, instrumental only, one track per artist, 90 seconds to 15 minutes. Rain and Forest search titles inside `ambient`, because their own tags have too few tracks.
+   - One `<audio>` element in `MusicProvider` (root layout, through `AppShell`), always mounted, so music goes on across pages. No autoplay on load. The queue stops after its last track. A broken track is skipped, and it gives up after 3 in a row.
+   - The wood slice has the album picture in the middle and one ring per focus session finished today. It turns only while playing, never with reduced motion.
+   - Place: top right in the study room on wide screens, bottom right corner on other pages, docked at the bottom on small screens. X turns the music off.
 5. **Web search.** Tab of the help panel. `app/api/web/search` calls Tavily (free tier is about 1,000 credits per month, one per search), only when Enter is pressed, 15 searches per 10 minutes per IP. Good answers are cached for 24 hours. Results open in a new tab, because many sites refuse to be embedded.
 6. **Chatbot.** Tab of the help panel. `app/api/chat` calls Groq and streams plain text, 20 questions per 10 minutes per IP.
    - Models: `GROQ_MODEL` first (`openai/gpt-oss-120b` if empty), then `qwen/qwen3.8-27b`, then `openai/gpt-oss-20b`, when one is over its limit or down. A friendly message shows if all fail. On the free plan each has about 100 requests a day and 8,000 tokens a minute for the whole site (December 2026), so only the latest messages are sent.
@@ -99,8 +100,7 @@ Design skills: `ui-ux-pro-max`, if installed, may help with layout, typography, 
    - The conversation stays in memory only. Answers are shown with our own small Markdown reader (`lib/chat/markdown.ts`), never as HTML.
    - Reading PDF text for answers is NOT part of version 1. The 10 `.md` notes may be read later, only after the user has checked them.
 7. **Floating assistant.** A round moss button (56 px, bottom right) on every page opens a panel with two tabs: chatbot and web search.
-   - Panel: 440 px wide, under the top bar, from 768 px up. Full screen on phones. `lib/help/panel.ts` places the panel and the button around the radio, so neither ever covers the YouTube player. On phones with the radio open, the panel stops just above it.
-   - On short screens (under 600 px high) the radio is part of the page and the panel has to cover it, so the music is paused.
+   - Panel: 440 px wide, under the top bar, from 768 px up. Full screen on phones. `lib/help/panel.ts` keeps the button off the radio, and on large screens the panel too. On phones the panel covers the radio and the music goes on.
    - The timer stays readable: the page moves aside when there is room, and the time also shows in the panel.
    - X, Escape or (on large screens) a click outside closes it. Clicks on the radio and the top bar do not. Tab stays inside.
    - It is mounted in the root layout (through `AppShell`) and never unmounted, so messages survive closing and page changes, not a reload.
@@ -132,7 +132,7 @@ TAVILY_API_KEY=
 GROQ_API_KEY=
 GROQ_MODEL=
 GITHUB_TOKEN=
-YOUTUBE_API_KEY=
+JAMENDO_CLIENT_ID=
 ```
 
 Never expose keys to the browser: no `NEXT_PUBLIC_` prefix on any of them.

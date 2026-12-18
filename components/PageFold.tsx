@@ -7,10 +7,7 @@ import { flapPoints, foldLength } from "@/lib/tree/fold";
 const WAIT_MS = 500;
 const FOLD_MS = 1000;
 
-/**
- * Turns the page over once when a focus session ends.
- * It stays under the radio: YouTube's rules forbid drawing anything over the player.
- */
+/** Turns the page over once when a focus session ends. It stays under the radio, which can still be used. */
 export function PageFold({ onDone }: { onDone: () => void }) {
   const flapRef = useRef<SVGPolygonElement>(null);
 

@@ -9,7 +9,6 @@ import { useCourses } from "@/lib/courses/useCourses";
 import { helpOpen, LARGE, nextFocus } from "@/lib/help/panel";
 import { usePlacement } from "@/lib/help/usePlacement";
 import { useT } from "@/lib/i18n/useLocale";
-import { pauseMusic } from "@/lib/music/useMusic";
 import { studyStore } from "@/lib/study";
 import { clock } from "@/lib/timer/clock";
 import { useWebSearch } from "@/lib/web/useWebSearch";
@@ -25,7 +24,7 @@ type Props = { year: Year | null; layout: string };
 
 /**
  * The floating button and its panel: chatbot and web search. It lives in the root layout (through AppShell)
- * and stays mounted while closed, so the conversation is kept. It is placed around the radio, never over it.
+ * and stays mounted while closed, so the conversation is kept. On larger screens it leaves the radio free.
  */
 export function HelpPanel({ year, layout }: Props) {
   const t = useT();
@@ -43,7 +42,6 @@ export function HelpPanel({ year, layout }: Props) {
   const panelRef = useRef<HTMLElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const shift = open ? (placement?.shift ?? 0) : 0;
-  const covers = open && placement?.covers === true;
 
   useEffect(() => {
     if (open) panelRef.current?.querySelector<HTMLElement>("[data-help-field]")?.focus({ preventScroll: true });
@@ -52,11 +50,6 @@ export function HelpPanel({ year, layout }: Props) {
   useEffect(() => {
     document.documentElement.style.setProperty("--help-shift", `${shift}px`);
   }, [shift]);
-
-  useEffect(() => {
-    // Music must not play from a player that cannot be seen.
-    if (covers) pauseMusic();
-  }, [covers]);
 
   useEffect(() => {
     if (!open) return;
