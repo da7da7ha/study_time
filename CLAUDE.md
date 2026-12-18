@@ -11,7 +11,7 @@ Done, all committed locally:
 2. Year choice and timer, with the tree rings and the page fold when a focus session ends.
 3. Music panel ("radio"). It first used YouTube; since 18 December 2026 it plays plain audio from Jamendo, with 5 stations and a search.
 4. Course index (part 1), then real courses, galaxy and subject pages (part 2).
-   The galaxy was then changed from a fixed circle to a floating graph, at the user's request.
+   The galaxy was then changed from a fixed circle to a floating graph, then to natural-looking clusters with links between files, at the user's request.
 5. Web search (Tavily) and 6. chatbot (Groq), two tabs of one floating panel, opened by a round button on every page. Details and things to check by hand: `docs/autopilot-log.md`.
 
 In progress: nothing.
@@ -35,7 +35,7 @@ Ideas, not approved: export and import progress as a file, a "least studied" hin
 - Next.js 16 (App Router, `cacheComponents` on), React 19, TypeScript (strict), Tailwind CSS 4, vitest. This Next.js is newer than most training data: read the docs in `node_modules/next/dist/docs/` before using an API.
 - Server routes (`app/api/*`) hold all secret keys. Hosting target: Vercel free plan. (GitHub Pages is static only and cannot run the server routes.)
 - Progress, settings and chosen year are stored in `localStorage` through `createStore` (`lib/storage.ts`), under `study_time.*` keys. No database for now, so progress stays in one browser on one device.
-- Galaxy: a floating graph in plain SVG, with our own small spring code (`lib/courses/graph.ts`). No physics library.
+- Galaxy: a floating graph in plain SVG, with our own small spring code (`lib/courses/graph.ts` and `layout.ts`). No physics library.
 - Languages: French and English with a switch. Default French. All interface text lives in translation files (`lib/i18n/fr.json` and `en.json`, same keys in both), never hardcoded in components. Course content stays in its original language.
 
 ## Where things are
@@ -77,6 +77,9 @@ Design skills: `ui-ux-pro-max`, if installed, may help with layout, typography, 
    - A focus session is saved only when the focus timer reaches zero on its own with the page open. Skip, reset, and a session that ended while the page was closed save nothing.
    - Skipping a focus session always leads to a short break.
 3. **Galaxy and subject pages.** The galaxy is a graph joined by straight lines: semester, its subjects (code, name, progress ring), their files (small dots, moss when studied). Older versions are left out.
+   - Files are scattered around their subject and also linked to each other, guessed from their names (`lib/courses/fileLinks.ts`): chapter to chapter, chapter to TD to TP, a correction to its exercise, exams by year. Unclear names only link to their subject.
+   - Places come from a small simulation run once (`lib/courses/layout.ts`), with no real randomness: the galaxy must look the same on every visit.
+   - Names that would cover others are hidden. File names show from a certain zoom. A subject always shows its code.
    - Dots float slowly, can be dragged, and drift back when released. The view pans and zooms. With reduced motion nothing floats, but dragging works.
    - The galaxy always uses its whole frame. An open corner radio floats above it, and the graph is fitted beside it (`.sky-clear` in `globals.css`).
    - Clicking a file opens a small card with "Study this" and "Open PDF". With the keyboard, files are reached from their subject's table.

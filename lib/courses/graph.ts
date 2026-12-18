@@ -1,65 +1,44 @@
 import { bySemester, type CourseFile, type Subject } from "./catalog";
+import { fileLinks } from "./fileLinks";
+import { cloud, gather, type Point } from "./layout";
 
-type Place = { id: string; x: number; y: number; /** Index of the dot it is joined to. */ parent: number | null };
+type Place = { id: string; x: number; y: number; /** Index of the dot it hangs on. */ parent: number | null };
 export type GraphNode = Place &
   (
     | { kind: "semester"; semester: number | null; subjects: Subject[] }
     | { kind: "subject"; subject: Subject }
-    | { kind: "file"; subject: Subject; file: CourseFile }
+    /** `links`: earlier files of the same subject that go with this one. */
+    | { kind: "file"; subject: Subject; file: CourseFile; links: number[] }
   );
-/** A tree: each dot has at most one parent, and parents come before their children. */
+/** Each dot has at most one parent, and parents come before their children. */
 export type Graph = GraphNode[];
 
-export type Point = { x: number; y: number };
 export type View = Point & { k: number };
 export type Bounds = { left: number; right: number; top: number; bottom: number };
 
-const TURN = 2 * Math.PI;
-
-// Files sit on rings around their subject. The first ring leaves room for the star and its name.
-const FIRST_RING = 86;
-const RING_GAP = 24;
-const FILE_GAP = 20;
-
-function filePlaces(count: number): { places: Point[]; radius: number } {
-  const places: Point[] = [];
-  let radius = FIRST_RING;
-  for (let ring = 0; places.length < count; ring++) {
-    radius = FIRST_RING + ring * RING_GAP;
-    const here = Math.min(count - places.length, Math.floor((TURN * radius) / FILE_GAP));
-    for (let i = 0; i < here; i++) {
-      const angle = TURN * (i / here) + ring * 0.6 - TURN / 8;
-      // Slightly uneven, so it looks less like a clock.
-      const r = radius + (((i * 7) % 5) - 2) * 1.5;
-      places.push({ x: r * Math.cos(angle), y: r * Math.sin(angle) });
-    }
-  }
-  return { places, radius: radius + 14 };
-}
-
-/** Circles of the given sizes placed side by side around a center, without touching. */
-function around(sizes: number[]): { angles: number[]; radius: number } {
-  const pairs = sizes.map((size, i) => size + sizes[(i + 1) % sizes.length]);
-  const turns = (radius: number) => pairs.map((pair) => 2 * Math.asin(Math.min(1, pair / (2 * radius))));
-  const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
-  let radius = Math.max(...sizes) + 60;
-  if (sizes.length > 1) while (sum(turns(radius)) > TURN) radius += 5;
-  const steps = turns(radius);
-  const stretch = TURN / sum(steps);
-  let angle = -TURN / 4;
-  return { radius, angles: steps.map((step) => (angle += step * stretch) - step * stretch) };
-}
+/** Room around a semester's dot and name. Tall boxes are phones, where names are bigger next to the rest. */
+const MIDDLE = { wide: 66, tall: 125 };
 
 /** Semester, then its subjects, then their files. `wide` puts the semesters side by side. */
 export function buildGraph(subjects: readonly Subject[], wide: boolean): Graph {
   const graph: Graph = [];
   let edge = 0;
-  for (const group of bySemester(subjects)) {
-    const files = group.subjects.map((s) => filePlaces(s.files.length));
-    const { angles, radius } = around(files.map((f) => f.radius));
-    const reach = radius + Math.max(...files.map((f) => f.radius));
-    const along = edge + reach;
-    edge += 2 * reach;
+  const groups = bySemester(subjects);
+  const middle = wide ? MIDDLE.wide : MIDDLE.tall;
+  // One semester fills the box alone. Two share its long side, so each one stays round.
+  const flat = groups.length > 1 ? 1 : wide ? 1.2 : 0.85;
+  for (const group of groups) {
+    const links = group.subjects.map((subject) => fileLinks(subject.files));
+    const clouds = group.subjects.map((subject, i) => cloud(subject.files.map((f) => f.id), links[i]));
+    const circles = gather(
+      group.subjects.map((subject, i) => ({ id: subject.id, r: clouds[i].radius })),
+      middle,
+      flat,
+    );
+    const from = Math.min(-middle, ...circles.map((c) => (wide ? c.x : c.y) - c.r));
+    const to = Math.max(middle, ...circles.map((c) => (wide ? c.x : c.y) + c.r));
+    const along = edge - from;
+    edge += to - from + 30;
     const center = { x: wide ? along : 0, y: wide ? 0 : along };
     const semesterAt = graph.length;
     graph.push({
@@ -71,32 +50,45 @@ export function buildGraph(subjects: readonly Subject[], wide: boolean): Graph {
       subjects: group.subjects,
     });
     group.subjects.forEach((subject, i) => {
-      const x = center.x + radius * Math.cos(angles[i]);
-      const y = center.y + radius * Math.sin(angles[i]);
+      const x = center.x + circles[i].x;
+      const y = center.y + circles[i].y;
       const subjectAt = graph.length;
       graph.push({ kind: "subject", id: subject.id, x, y, parent: semesterAt, subject });
       subject.files.forEach((file, j) => {
-        const place = files[i].places[j];
-        graph.push({ kind: "file", id: file.id, x: x + place.x, y: y + place.y, parent: subjectAt, subject, file });
+        const place = clouds[i].places[j];
+        const before = links[i].flatMap(([a, b]) => (Math.max(a, b) === j ? [subjectAt + 1 + Math.min(a, b)] : []));
+        graph.push({ kind: "file", id: file.id, x: x + place.x, y: y + place.y, parent: subjectAt, subject, file, links: before });
       });
     });
   }
   return graph;
 }
 
+export type Edge = { from: number; to: number; kind: "parent" | "link" };
+
+/** Every line of the graph. */
+export function edgesOf(graph: Graph): Edge[] {
+  return graph.flatMap((node, to): Edge[] => [
+    ...(node.parent === null ? [] : [{ from: node.parent, to, kind: "parent" as const }]),
+    ...(node.kind === "file" ? node.links.map((from) => ({ from, to, kind: "link" as const })) : []),
+  ]);
+}
+
+/** A dot and all those a line joins to it. */
 export function neighbours(graph: Graph, at: number): Set<number> {
   const near = new Set([at]);
-  graph.forEach((node, i) => {
-    if (node.parent === at) near.add(i);
-    if (i === at && node.parent !== null) near.add(node.parent);
-  });
+  for (const { from, to } of edgesOf(graph)) {
+    if (from === at) near.add(to);
+    if (to === at) near.add(from);
+  }
   return near;
 }
 
 /** How much of its parent's move a dot follows. */
 const FOLLOW = { file: 0.85, subject: 0.35, semester: 0.15 };
-/** How much a dragged dot pulls its parent. */
+/** How much a dragged dot pulls its parent, and the files linked to it. */
 const PULL = 0.12;
+const PULL_LINKED = 0.45;
 const STIFFNESS = 30;
 const DAMPING = 7;
 const STEP = 1 / 60;
@@ -105,16 +97,18 @@ const STEP = 1 / 60;
 export function createMotion(graph: Graph) {
   const offsets = graph.map(() => ({ x: 0, y: 0 }));
   const speeds = graph.map(() => ({ x: 0, y: 0 }));
+  const edges = edgesOf(graph);
   let held: number | null = null;
+  let pulls = new Map<number, number>();
 
   function tick() {
     let moving = false;
     graph.forEach((node, i) => {
       if (i === held) return;
       const parent = node.parent === null ? null : offsets[node.parent];
-      const pulled = held !== null && graph[held].parent === i ? offsets[held] : null;
+      const pull = held === null ? 0 : (pulls.get(i) ?? 0);
       for (const axis of ["x", "y"] as const) {
-        const target = (parent ? parent[axis] * FOLLOW[node.kind] : 0) + (pulled ? pulled[axis] * PULL : 0);
+        const target = (parent ? parent[axis] * FOLLOW[node.kind] : 0) + (pull ? offsets[held!][axis] * pull : 0);
         speeds[i][axis] += ((target - offsets[i][axis]) * STIFFNESS - speeds[i][axis] * DAMPING) * STEP;
         offsets[i][axis] += speeds[i][axis] * STEP;
         if (Math.abs(target - offsets[i][axis]) > 0.05 || Math.abs(speeds[i][axis]) > 0.05) moving = true;
@@ -131,7 +125,14 @@ export function createMotion(graph: Graph) {
   return {
     offsets: offsets as readonly Readonly<Point>[],
     hold(at: number, x: number, y: number) {
-      held = at;
+      if (held !== at) {
+        held = at;
+        pulls = new Map(
+          edges
+            .filter(({ from, to, kind }) => to === at || (from === at && kind === "link"))
+            .map(({ from, to, kind }) => [from === at ? to : from, kind === "link" ? PULL_LINKED : PULL]),
+        );
+      }
       offsets[at].x = x;
       offsets[at].y = y;
       speeds[at].x = speeds[at].y = 0;
@@ -150,6 +151,8 @@ export function createMotion(graph: Graph) {
     },
   };
 }
+
+const TURN = 2 * Math.PI;
 
 /** The slow floating of a dot, in graph units. Never far, so it stays easy to click. */
 export function drift(at: number, seconds: number, size: number): Point {
@@ -173,8 +176,9 @@ export function boundsOf(graph: Graph): Bounds {
 }
 
 export function fitView({ left, right, top, bottom }: Bounds, width: number, height: number): View {
-  const margin = 20;
-  const k = clampZoom(Math.min((width - 2 * margin) / (right - left || 1), (height - 2 * margin) / (bottom - top || 1), 1.4));
+  // Names may stick out of the graph a little.
+  const margin = Math.max(20, Math.min(width * 0.05, 64));
+  const k = clampZoom(Math.min((width - 2 * margin) / (right - left || 1), (height - 48) / (bottom - top || 1), 1.4));
   return { x: width / 2 - ((left + right) / 2) * k, y: height / 2 - ((top + bottom) / 2) * k, k };
 }
 
@@ -200,4 +204,14 @@ export function wrapName(name: string, max: number): string[] {
     else lines.push(word);
   }
   return lines;
+}
+
+/** Boxes on the screen that may not cover each other. The first ones win. Says which of them stay. */
+export function withoutOverlap(boxes: readonly Bounds[], taken: readonly Bounds[]): boolean[] {
+  const kept = [...taken];
+  return boxes.map((box) => {
+    const free = kept.every((k) => box.right <= k.left || box.left >= k.right || box.bottom <= k.top || box.top >= k.bottom);
+    if (free) kept.push(box);
+    return free;
+  });
 }

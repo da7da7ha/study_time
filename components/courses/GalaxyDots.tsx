@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { FocusEvent } from "react";
 import type { Subject } from "@/lib/courses/catalog";
 import { wrapName } from "@/lib/courses/graph";
+import { FILE_NAME_MAX, STAR_NAME_MAX } from "@/lib/courses/useFloatingGraph";
 import { countStudied } from "@/lib/courses/progress";
 import { format } from "@/lib/i18n/messages";
 import { useT } from "@/lib/i18n/useLocale";
@@ -13,6 +14,8 @@ type Studied = { studied: ReadonlySet<string> };
 const text = "stroke-paper stroke-[4px] [paint-order:stroke] [stroke-linejoin:round]";
 /** Set by useFloatingGraph: stars and names stay readable from far away. */
 const scaled = "[transform:scale(var(--star,1))]";
+/** Without room only the code is left, until the mouse or the keyboard gets there. */
+const ifRoom = "hidden group-data-named/dot:block group-hover:block group-focus-visible:block";
 const nearOnly = "group-data-far/sky:hidden";
 
 type SemesterProps = Studied & { semester: number | null; subjects: readonly Subject[]; year: Year };
@@ -40,7 +43,7 @@ type StarProps = Studied & { subject: Subject; onFocus: () => void; onBlur: () =
 export function SubjectStar({ subject, studied, onFocus, onBlur }: StarProps) {
   const t = useT();
   const { done, total } = countStudied(subject, studied);
-  const lines = wrapName(subject.name, 18);
+  const lines = wrapName(subject.name, STAR_NAME_MAX);
 
   return (
     <Link
@@ -66,7 +69,7 @@ export function SubjectStar({ subject, studied, onFocus, onBlur }: StarProps) {
           />
         )}
         <text y="4" className="fill-ink text-[13px] font-bold">{subject.code}</text>
-        <text y="46" className={`fill-ink text-[14px] font-medium group-hover:underline ${text}`}>
+        <text y="46" className={`fill-ink text-[14px] font-medium group-hover:underline ${text} ${ifRoom}`}>
           {lines.map((line, i) => (
             <tspan key={i} x="0" dy={i ? 15 : 0} className={i ? nearOnly : ""}>
               {line}
@@ -74,22 +77,33 @@ export function SubjectStar({ subject, studied, onFocus, onBlur }: StarProps) {
             </tspan>
           ))}
         </text>
-        <text y={46 + lines.length * 15} className={`fill-ink-muted text-[13px] tabular-nums ${text} ${nearOnly}`}>
-          {format(t.galaxy.count, { done, total })}
-        </text>
+        <g className={ifRoom}>
+          <text y={46 + lines.length * 15} className={`fill-ink-muted text-[13px] tabular-nums ${text} ${nearOnly}`}>
+            {format(t.galaxy.count, { done, total })}
+          </text>
+        </g>
       </g>
     </Link>
   );
 }
 
 /** For the mouse and touch only: with the keyboard, files are reached from their subject's table. */
-export function FileDot({ studied, open }: { studied: boolean; open: boolean }) {
+export function FileDot({ title, studied, open }: { title: string; studied: boolean; open: boolean }) {
   return (
-    <circle
-      r="6"
-      aria-hidden="true"
-      data-studied={studied || undefined}
-      className={`[transform:scale(var(--dot,1))] ${studied ? "fill-moss" : "fill-node-off"} ${open ? "stroke-ink stroke-2" : ""}`}
-    />
+    <g aria-hidden="true">
+      <circle
+        r="6"
+        data-studied={studied || undefined}
+        className={`[transform:scale(var(--dot,1))] ${studied ? "fill-moss" : "fill-node-off"} ${open ? "stroke-ink stroke-2" : ""}`}
+      />
+      {/* The same size on the screen at every zoom, just under the dot. */}
+      <text
+        y="11"
+        textAnchor="middle"
+        className={`hidden fill-ink-muted text-[11px] [transform:translateY(calc(var(--dot,1)*6px))_scale(var(--name,1))] group-data-named/dot:block ${text}`}
+      >
+        {title.length > FILE_NAME_MAX ? `${title.slice(0, FILE_NAME_MAX - 1).trimEnd()}…` : title}
+      </text>
+    </g>
   );
 }

@@ -1,7 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { boundsOf, createMotion, drift, fitView, nearest, zoomAt, type Graph, type GraphNode, type Point, type View } from "./graph";
+import {
+  boundsOf,
+  createMotion,
+  drift,
+  edgesOf,
+  fitView,
+  nearest,
+  withoutOverlap,
+  wrapName,
+  zoomAt,
+  type Bounds,
+  type Graph,
+  type GraphNode,
+  type View,
+} from "./graph";
+import type { Point } from "./layout";
 
 const DRIFT = { semester: 3, subject: 5, file: 2 };
 const SIZE = { semester: 12, subject: 26, file: 6 };
@@ -9,10 +24,60 @@ const SIZE = { semester: 12, subject: 26, file: 6 };
 const SHAKE = 5;
 /** Below this zoom (phones, mostly) the SVG gets [data-far], and names are cut to stay out of each other's way. */
 const FAR = 0.5;
+/** Below this zoom, file names would only be noise. */
+const NAMES = 0.55;
+export const FILE_NAME_MAX = 24;
+export const STAR_NAME_MAX = 18;
 
 /** Stars and names never get smaller than 80% on screen, however far the view is. */
 const starScale = (k: number) => Math.max(1, 0.8 / k);
 const sizeOf = (node: GraphNode, k: number) => SIZE[node.kind] * (node.kind === "file" ? Math.sqrt(starScale(k)) : starScale(k));
+
+/** The dots whose name has room. Subjects choose before files, and semesters always show theirs. */
+function namesWithRoom(graph: Graph, k: number): Set<number> {
+  const size = k * starScale(k);
+  const box = (node: GraphNode, half: number, top: number, bottom: number): Bounds => ({
+    left: node.x * k - half,
+    right: node.x * k + half,
+    top: node.y * k + top,
+    bottom: node.y * k + bottom,
+  });
+  const dot = (node: GraphNode) => {
+    const r = sizeOf(node, k) * k;
+    return box(node, r, -r, r);
+  };
+  const of = (kind: GraphNode["kind"]) => graph.flatMap((node, at) => (node.kind === kind ? [{ node, at }] : []));
+
+  const taken = [...of("semester"), ...of("subject")].map(({ node }) => dot(node));
+  taken.push(...of("semester").map(({ node }) => box(node, 72 * size, 12 * size, 50 * size)));
+
+  const subjects = of("subject").map(({ node, at }) => {
+    const { name } = (node as Extract<GraphNode, { kind: "subject" }>).subject;
+    const lines = wrapName(name, STAR_NAME_MAX);
+    const far = k < FAR;
+    const longest = Math.max(...(far ? lines.slice(0, 1) : lines).map((line) => line.length));
+    return { at, box: box(node, (longest * 3.7 + 2) * size, 34 * size, (far ? 50 : 52 + lines.length * 15) * size) };
+  });
+  const files = of("file");
+  const shown = new Set<number>();
+  const choose = (names: { at: number; box: Bounds }[]) =>
+    withoutOverlap(names.map((n) => n.box), taken).forEach((free, i) => {
+      if (!free) return;
+      shown.add(names[i].at);
+      taken.push(names[i].box);
+    });
+  choose(subjects);
+  if (k < NAMES) return shown;
+  taken.push(...files.map(({ node }) => dot(node)));
+  choose(
+    files.map(({ node, at }) => {
+      const r = sizeOf(node, k) * k;
+      const { title } = (node as Extract<GraphNode, { kind: "file" }>).file;
+      return { at, box: box(node, Math.min(title.length, FILE_NAME_MAX) * 3.1 + 4, r + 1, r + 15) };
+    }),
+  );
+  return shown;
+}
 
 type Controls = { zoom: (factor: number) => void; fit: () => void; reveal: (at: number) => void };
 
@@ -20,7 +85,8 @@ type Controls = { zoom: (factor: number) => void; fit: () => void; reveal: (at: 
  * Moves the dots, lines and view of an SVG without going through React, which would be slow at each frame.
  * `clearRef` is the part of the SVG that nothing covers: the whole graph is fitted there.
  * The tip is a 256px wide box that follows the hovered dot.
- * In the SVG: one [data-view] group, and one [data-node] per dot holding its index, and one [data-line] per dot with a parent, in order.
+ * In the SVG: one [data-view] group, and one [data-node] per dot holding its index, and one [data-line] per line of edgesOf, in order.
+ * Subjects and files whose name has room get [data-named].
  */
 export function useFloatingGraph(
   svgRef: RefObject<SVGSVGElement | null>,
@@ -44,7 +110,7 @@ export function useFloatingGraph(
     const dots: SVGGElement[] = [];
     for (const dot of svg.querySelectorAll<SVGGElement>("[data-node]")) dots[Number(dot.dataset.node)] = dot;
     const lines = svg.querySelectorAll<SVGLineElement>("[data-line]");
-    const joined = graph.flatMap((node, i) => (node.parent === null ? [] : [[node.parent, i] as const]));
+    const edges = edgesOf(graph);
     const bounds = boundsOf(graph);
     const motion = createMotion(graph);
     const still = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -55,6 +121,7 @@ export function useFloatingGraph(
     let drag: { at: number | null; from: Point; start: Point; moved: boolean } | null = null;
     let over: number | null = null;
     let frame = 0;
+    let namedAt = 0;
     let before = 0;
     let clock = 0;
 
@@ -84,7 +151,7 @@ export function useFloatingGraph(
         positions[i].y = node.y + motion.offsets[i].y + float.y;
         dots[i].setAttribute("transform", `translate(${positions[i].x.toFixed(2)} ${positions[i].y.toFixed(2)})`);
       });
-      joined.forEach(([a, b], i) => {
+      edges.forEach(({ from: a, to: b }, i) => {
         lines[i].setAttribute("x1", positions[a].x.toFixed(2));
         lines[i].setAttribute("y1", positions[a].y.toFixed(2));
         lines[i].setAttribute("x2", positions[b].x.toFixed(2));
@@ -109,12 +176,21 @@ export function useFloatingGraph(
       frame = requestAnimationFrame(loop);
     }
 
+    function chooseNames() {
+      if (namedAt === view.k) return;
+      namedAt = view.k;
+      const shown = namesWithRoom(graph, view.k);
+      graph.forEach((_, at) => dots[at].toggleAttribute("data-named", shown.has(at)));
+    }
+
     function show(next: View) {
       view = next;
       viewGroup.setAttribute("transform", `translate(${view.x} ${view.y}) scale(${view.k})`);
       svg!.style.setProperty("--star", String(starScale(view.k)));
       svg!.style.setProperty("--dot", String(Math.sqrt(starScale(view.k))));
+      svg!.style.setProperty("--name", String(1 / view.k));
       svg!.toggleAttribute("data-far", view.k < FAR);
+      chooseNames();
       placeTip();
     }
 

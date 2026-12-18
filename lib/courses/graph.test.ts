@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Subject } from "./catalog";
-import { boundsOf, buildGraph, createMotion, fitView, nearest, neighbours, wrapName, zoomAt, type Graph } from "./graph";
+import { boundsOf, buildGraph, createMotion, edgesOf, fitView, nearest, neighbours, withoutOverlap, wrapName, zoomAt, type Graph } from "./graph";
 
 const subject = (id: string, semester: number | null, count: number) =>
-  ({ id, semester, files: Array.from({ length: count }, (_, i) => ({ id: `${id}/${i}` })), older: [{ id: `${id}/old` }] }) as unknown as Subject;
+  ({ id, semester, files: Array.from({ length: count }, (_, i) => ({ id: `${id}/${i}`, title: i < 6 ? `Chapter ${i + 1}` : `Notes ${id}`, type: "Cours" })), older: [{ id: `${id}/old` }] }) as unknown as Subject;
 
 const two = [subject("a", 1, 60), subject("b", 1, 2), subject("c", 1, 20), subject("d", 2, 30), subject("e", 2, 1)];
 const index = (graph: Graph, id: string) => graph.findIndex((n) => n.id === id);
@@ -29,11 +29,31 @@ describe("buildGraph", () => {
     expect(buildGraph([], true)).toEqual([]);
   });
 
+  it("is the same on every visit", () => {
+    expect(buildGraph(two, true)).toEqual(buildGraph(two, true));
+  });
+
+  it("scatters files at different distances, not on a circle", () => {
+    const graph = buildGraph(two, true);
+    const at = graph[index(graph, "c")];
+    const far = graph.filter((n) => n.parent === index(graph, "c")).map((n) => Math.hypot(n.x - at.x, n.y - at.y));
+    expect(Math.max(...far) - Math.min(...far)).toBeGreaterThan(40);
+  });
+
+  it("joins files that go together", () => {
+    const graph = buildGraph(two, true);
+    const links = edgesOf(graph).filter((e) => e.kind === "link").map((e) => `${graph[e.from].id} ${graph[e.to].id}`);
+    expect(links).toContain("a/0 a/1");
+    expect(links).toContain("c/4 c/5");
+    expect(links).not.toContain("a/5 a/6");
+    expect(edgesOf(graph).filter((e) => e.kind === "parent")).toHaveLength(graph.length - 1);
+  });
+
   it.each([true, false])("keeps every dot apart from the others (wide: %s)", (wide) => {
     const graph = buildGraph(two, wide);
     for (const [i, a] of graph.entries()) {
       for (const b of graph.slice(i + 1)) {
-        const room = a.kind === "file" && b.kind === "file" ? 13 : 55;
+        const room = a.kind === "file" && b.kind === "file" ? 20 : 50;
         expect(Math.hypot(a.x - b.x, a.y - b.y), `${a.id} ${b.id}`).toBeGreaterThan(room);
       }
     }
@@ -50,7 +70,9 @@ describe("buildGraph", () => {
 });
 
 describe("neighbours", () => {
-  it("is the dot itself, its parent and its children", () => {
+  it("is the dot itself, its parent, its children and its linked files", () => {
+    const linked = buildGraph(two, true);
+    expect([...neighbours(linked, index(linked, "a/1"))].map((i) => linked[i].id).sort()).toEqual(["a", "a/0", "a/1", "a/2"]);
     const graph = buildGraph(two, true);
     const ids = [...neighbours(graph, index(graph, "b"))].map((i) => graph[i].id).sort();
     expect(ids).toEqual(["b", "b/0", "b/1", "semester-1"]);
@@ -70,6 +92,15 @@ describe("createMotion", () => {
     expect(motion.offsets[index(graph, "a")]).toMatchObject({ x: 100, y: 50 });
     expect(motion.offsets[index(graph, "a/0")].x).toBeGreaterThan(60);
     expect(Math.abs(motion.offsets[index(graph, "c")].x)).toBeLessThan(10);
+  });
+
+  it("pulls the linked files of a dragged file more than the others", () => {
+    const graph = buildGraph(two, true);
+    const motion = createMotion(graph);
+    motion.hold(index(graph, "a/1"), 100, 0);
+    run(motion, 3);
+    expect(motion.offsets[index(graph, "a/2")].x).toBeGreaterThan(40);
+    expect(motion.offsets[index(graph, "a/5")].x).toBeLessThan(20);
   });
 
   it("floats back home after the release", () => {
@@ -123,5 +154,12 @@ describe("wrapName", () => {
   it("breaks between words and never drops one", () => {
     expect(wrapName("Systems Logique & Architecture des Ordinateurs", 18)).toEqual(["Systems Logique &", "Architecture des", "Ordinateurs"]);
     expect(wrapName("Analyse", 18)).toEqual(["Analyse"]);
+  });
+});
+
+describe("withoutOverlap", () => {
+  it("hides a name that would cover another one", () => {
+    const at = (left: number) => ({ left, right: left + 10, top: 0, bottom: 5 });
+    expect(withoutOverlap([at(0), at(5), at(10), at(30)], [at(25)])).toEqual([true, false, true, false]);
   });
 });

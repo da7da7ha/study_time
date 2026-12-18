@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "@/components/Icon";
-import { buildGraph, neighbours } from "@/lib/courses/graph";
+import { buildGraph, edgesOf, neighbours } from "@/lib/courses/graph";
 import type { Subject } from "@/lib/courses/catalog";
 import { useCourses } from "@/lib/courses/useCourses";
 import { useFloatingGraph } from "@/lib/courses/useFloatingGraph";
@@ -24,8 +24,11 @@ function Galaxy({ year }: { year: Year }) {
 
   return (
     <div className="flex w-full flex-1 flex-col p-4 sm:px-6">
-      <h1 className="font-serif text-2xl font-semibold sm:text-3xl">{t.nav.galaxy}</h1>
-      <p className="mt-1 mb-3 text-sm text-ink-muted">{t.galaxy.intro}</p>
+      {/* On wide screens the sky starts behind this text, so nothing is cut under it. */}
+      <div className="pointer-events-none z-1 flex flex-col items-start desk:h-[72px]">
+        <h1 className="bg-paper font-serif text-2xl font-semibold sm:text-3xl">{t.nav.galaxy}</h1>
+        <p className="mt-1 mb-3 bg-paper text-sm text-ink-muted">{t.galaxy.intro}</p>
+      </div>
       <CoursesStatus year={year} status={status} />
       {subjects.length > 0 && <Sky year={year} subjects={subjects} />}
     </div>
@@ -42,10 +45,11 @@ function Sky({ year, subjects }: { year: Year; subjects: readonly Subject[] }) {
   const [focused, setFocused] = useState<number | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const graph = useMemo(() => buildGraph(subjects, wide), [subjects, wide]);
-  // Files first, so they never cover a name.
+  const edges = useMemo(() => edgesOf(graph), [graph]);
+  // Files first and semesters last, so a name is never covered.
   const drawn = useMemo(() => {
     const all = graph.map((node, i) => ({ node, i }));
-    return [...all.filter(({ node }) => node.kind === "file"), ...all.filter(({ node }) => node.kind !== "file")];
+    return (["file", "subject", "semester"] as const).flatMap((kind) => all.filter(({ node }) => node.kind === kind));
   }, [graph]);
   const { hovered, zoom, fit, reveal } = useFloatingGraph(svgRef, clearRef, tipRef, graph, (at) => {
     const node = at === null ? null : graph[at];
@@ -78,8 +82,8 @@ function Sky({ year, subjects }: { year: Year; subjects: readonly Subject[] }) {
 
   return (
     // Up to the edges of the page's frame, so a moved or zoomed graph is not cut before them.
-    <div className="sky relative -mx-4 -mb-4 min-h-[65dvh] flex-1 sm:-mx-6 desk:min-h-96">
-      <div ref={clearRef} className="sky-clear absolute inset-x-4 top-0 bottom-4 sm:inset-x-6" />
+    <div className="sky relative -mx-4 -mb-4 min-h-[65dvh] flex-1 sm:-mx-6 desk:-mt-[88px] desk:min-h-96">
+      <div ref={clearRef} className="sky-clear absolute inset-x-4 top-0 bottom-4 sm:inset-x-6 desk:top-[88px]" />
       <svg
         ref={svgRef}
         role="group"
@@ -88,23 +92,22 @@ function Sky({ year, subjects }: { year: Year; subjects: readonly Subject[] }) {
       >
         <g data-view>
           <g aria-hidden="true">
-            {graph.map(
-              (node, i) =>
-                node.parent !== null && (
-                  <line
-                    key={node.id}
-                    data-line
-                    vectorEffect="non-scaling-stroke"
-                    strokeWidth={active === i || active === node.parent ? 2 : 1.25}
-                    className={`transition-opacity duration-150 ${active === i || active === node.parent ? "stroke-ink-muted" : "stroke-node-off"} ${
-                      lit && active !== i && active !== node.parent ? "opacity-30" : ""
-                    }`}
-                  />
-                ),
-            )}
+            {edges.map(({ from, to, kind }) => {
+              const on = active === from || active === to;
+              const color = on ? "stroke-ink-muted" : kind === "link" ? "stroke-ink-muted/70" : "stroke-node-off";
+              return (
+                <line
+                  key={`${from}-${to}`}
+                  data-line
+                  vectorEffect="non-scaling-stroke"
+                  strokeWidth={on ? 1.75 : 1}
+                  className={`transition-opacity duration-150 ${color} ${active !== null && !on ? "opacity-30" : ""}`}
+                />
+              );
+            })}
           </g>
           {drawn.map(({ node, i }) => (
-            <g key={node.id} data-node={i} className={`transition-opacity duration-150 ${lit && !lit.has(i) ? "opacity-30" : ""}`}>
+            <g key={node.id} data-node={i} className={`group/dot transition-opacity duration-150 ${lit && !lit.has(i) ? "opacity-30" : ""}`}>
               {node.kind === "semester" && <SemesterDot semester={node.semester} subjects={node.subjects} year={year} studied={studied} />}
               {node.kind === "subject" && (
                 <SubjectStar
@@ -117,7 +120,7 @@ function Sky({ year, subjects }: { year: Year; subjects: readonly Subject[] }) {
                   onBlur={() => setFocused(null)}
                 />
               )}
-              {node.kind === "file" && <FileDot studied={studied.has(node.id)} open={node.id === openId} />}
+              {node.kind === "file" && <FileDot title={node.file.title} studied={studied.has(node.id)} open={node.id === openId} />}
             </g>
           ))}
         </g>
@@ -127,7 +130,7 @@ function Sky({ year, subjects }: { year: Year; subjects: readonly Subject[] }) {
           <span className="rounded-md border border-node-off bg-paper px-2 py-1 text-center text-xs wrap-anywhere">{pointed.file.title}</span>
         )}
       </div>
-      <div className="absolute top-0 right-4 flex flex-col gap-1.5 sm:right-6">
+      <div className="absolute top-0 right-4 flex flex-col gap-1.5 sm:right-6 desk:top-[88px]">
         {tools.map(({ icon, label, run }) => (
           <button
             key={icon}
