@@ -37,7 +37,11 @@
     "retry": "Réessayer"
   },
   "galaxy": {
-    "intro": "Chaque étoile est une matière. Son anneau se remplit à chaque fichier étudié.",
+    "intro": "Les grandes étoiles sont tes matières, les petits points leurs fichiers. Un fichier étudié devient vert.",
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer",
+    "seeAll": "Tout voir",
+    "close": "Fermer",
     "count": "{done} sur {total}"
   },
   "files": {

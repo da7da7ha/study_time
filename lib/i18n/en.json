@@ -37,7 +37,11 @@
     "retry": "Try again"
   },
   "galaxy": {
-    "intro": "Each star is a subject. Its ring fills with every file you study.",
+    "intro": "The big stars are your subjects, the small dots their files. A studied file turns green.",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "seeAll": "See all",
+    "close": "Close",
     "count": "{done} of {total}"
   },
   "files": {

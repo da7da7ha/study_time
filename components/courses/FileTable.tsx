@@ -1,13 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import type { CourseFile } from "@/lib/courses/catalog";
 import { formatSize, type Group } from "@/lib/courses/files";
 import { format } from "@/lib/i18n/messages";
 import { useLocale, useT } from "@/lib/i18n/useLocale";
-import { pickChapter, studyStore } from "@/lib/study";
+import { studyStore } from "@/lib/study";
 import { markStudied } from "@/lib/studied";
 import type { Year } from "@/lib/year";
+import { FileActions } from "./FileActions";
 
 type TableProps = { caption: string; groups: Group[]; year: Year; studied: ReadonlySet<string> };
 
@@ -54,13 +54,9 @@ export function FileTable({ caption, groups, year, studied }: TableProps) {
 
 type RowProps = { file: CourseFile; under: boolean; picked: boolean; studied: boolean; year: Year };
 
-const action =
-  "inline-flex min-h-9 cursor-pointer items-center rounded-lg border border-node-off px-2.5 whitespace-nowrap transition-colors duration-150 hover:border-ink-muted hover:bg-paper-line";
-
 function FileRow({ file, under, picked, studied, year }: RowProps) {
   const t = useT();
   const locale = useLocale();
-  const router = useRouter();
   const cell = "@min-[42rem]:table-cell @min-[42rem]:px-2 @min-[42rem]:py-1.5 @min-[42rem]:align-middle";
 
   return (
@@ -87,28 +83,7 @@ function FileRow({ file, under, picked, studied, year }: RowProps) {
         </label>
       </td>
       <td role="cell" className={`order-2 ml-auto text-right ${cell}`}>
-        <span className="inline-flex gap-2">
-          <button
-            type="button"
-            aria-label={format(t.files.studyFile, { title: file.title })}
-            onClick={() => {
-              pickChapter(year, file.id);
-              router.push("/");
-            }}
-            className={action}
-          >
-            {t.files.study}
-          </button>
-          <a
-            href={file.link}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={format(t.files.openFile, { title: file.title })}
-            className={action}
-          >
-            {t.files.open}
-          </a>
-        </span>
+        <FileActions file={file} year={year} />
       </td>
     </tr>
   );

@@ -1,120 +1,166 @@
 "use client";
 
-import Link from "next/link";
-import type { CSSProperties } from "react";
-import { bySemester, type Subject } from "@/lib/courses/catalog";
-import { circle, countStudied } from "@/lib/courses/progress";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Icon, type IconName } from "@/components/Icon";
+import { buildGraph, neighbours } from "@/lib/courses/graph";
+import type { Subject } from "@/lib/courses/catalog";
 import { useCourses } from "@/lib/courses/useCourses";
-import { format } from "@/lib/i18n/messages";
+import { useFloatingGraph } from "@/lib/courses/useFloatingGraph";
 import { useT } from "@/lib/i18n/useLocale";
 import { useStudied } from "@/lib/studied";
 import { yearStore, type Year } from "@/lib/year";
 import { CoursesStatus } from "./CoursesStatus";
-
-/** Room for the names under the stars, in percent of the box. */
-const RADIUS = 39;
+import { FileActions } from "./FileActions";
+import { FileDot, SemesterDot, SubjectStar } from "./GalaxyDots";
 
 export function GalaxyPage() {
   const year = yearStore.use();
-  return year && <Galaxy year={year} />;
+  return year && <Galaxy key={year} year={year} />;
 }
 
 function Galaxy({ year }: { year: Year }) {
   const t = useT();
   const { status, subjects } = useCourses(year);
-  const studied = useStudied();
-  const groups = bySemester(subjects);
 
   return (
-    <div className="@container mx-auto w-full max-w-7xl p-4 sm:px-6">
+    <div className="flex w-full flex-1 flex-col p-4 sm:px-6">
       <h1 className="font-serif text-2xl font-semibold sm:text-3xl">{t.nav.galaxy}</h1>
-      <p className="mt-1 mb-4 text-sm text-ink-muted">{t.galaxy.intro}</p>
+      <p className="mt-1 mb-3 text-sm text-ink-muted">{t.galaxy.intro}</p>
       <CoursesStatus year={year} status={status} />
-      <div className={`grid gap-x-4 gap-y-10 ${groups.length > 1 ? "@min-[54rem]:grid-cols-2" : ""}`}>
-        {groups.map((group) => (
-          <Stars
-            key={group.semester ?? year}
-            title={group.semester ? format(t.subjects.semester, { number: group.semester }) : t.year.options[year]}
-            subjects={group.subjects}
-            studied={studied}
-          />
-        ))}
-      </div>
+      {subjects.length > 0 && <Sky year={year} subjects={subjects} />}
     </div>
   );
 }
 
-type StarsProps = { title: string; subjects: readonly Subject[]; studied: ReadonlySet<string> };
-
-/** A circle where there is room (taller than wide when it is tight, so names do not touch), two staggered columns on phones. */
-function Stars({ title, subjects, studied }: StarsProps) {
+function Sky({ year, subjects }: { year: Year; subjects: readonly Subject[] }) {
   const t = useT();
-  const places = circle(subjects.length, RADIUS);
-  const counts = subjects.map((s) => countStudied(s, studied));
-  const all = { done: counts.reduce((n, c) => n + c.done, 0), total: counts.reduce((n, c) => n + c.total, 0) };
+  const studied = useStudied();
+  const boxRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(true);
+  const [focused, setFocused] = useState<number | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const graph = useMemo(() => buildGraph(subjects, wide), [subjects, wide]);
+  // Files first, so they never cover a name.
+  const drawn = useMemo(() => {
+    const all = graph.map((node, i) => ({ node, i }));
+    return [...all.filter(({ node }) => node.kind === "file"), ...all.filter(({ node }) => node.kind !== "file")];
+  }, [graph]);
+  const { hovered, zoom, fit, reveal } = useFloatingGraph(svgRef, tipRef, graph, (at) => {
+    const node = at === null ? null : graph[at];
+    setOpenId(node?.kind === "file" ? node.id : null);
+  });
+
+  useEffect(() => {
+    const box = boxRef.current!;
+    const size = new ResizeObserver(() => setWide(box.clientWidth >= box.clientHeight));
+    size.observe(box);
+    return () => size.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!openId) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenId(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openId]);
+
+  const active = hovered ?? focused;
+  const lit = useMemo(() => (active === null ? null : neighbours(graph, active)), [graph, active]);
+  const pointed = hovered === null ? undefined : graph[hovered];
+  const open = graph.find((node) => node.id === openId);
+  const tools: { icon: IconName; label: string; run: () => void }[] = [
+    { icon: "plus", label: t.galaxy.zoomIn, run: () => zoom(1.3) },
+    { icon: "minus", label: t.galaxy.zoomOut, run: () => zoom(1 / 1.3) },
+    { icon: "fit", label: t.galaxy.seeAll, run: fit },
+  ];
 
   return (
-    <section aria-label={title} className="@container mx-auto w-full max-w-2xl">
-      <div className="relative @min-[26rem]:aspect-[4/5] @min-[36rem]:aspect-square">
-        <svg
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          className="absolute inset-0 hidden size-full @min-[26rem]:block"
-        >
-          <circle cx="50" cy="50" r={RADIUS} className="fill-none stroke-paper-line" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-        </svg>
-        <div className="mb-5 text-center @min-[26rem]:absolute @min-[26rem]:inset-x-0 @min-[26rem]:top-1/2 @min-[26rem]:mb-0 @min-[26rem]:-translate-y-1/2">
-          <h2 className="font-serif text-xl font-semibold">{title}</h2>
-          <p className="text-sm text-ink-muted">{format(t.subjects.studied, all)}</p>
-        </div>
-        <ul className="grid grid-cols-2 gap-x-3 gap-y-6 pb-10 @min-[26rem]:static @min-[26rem]:block @min-[26rem]:pb-0">
-          {subjects.map((subject, i) => (
-            <li
-              key={subject.id}
-              style={{ "--x": `${places[i].x}%`, "--y": `${places[i].y}%` } as CSSProperties}
-              // In the circle, the star itself (4rem) is centered on its place and the name hangs below.
-              className="even:translate-y-10 @min-[26rem]:absolute @min-[26rem]:top-(--y) @min-[26rem]:left-(--x) @min-[26rem]:w-[6.5rem] @min-[26rem]:-translate-x-1/2 @min-[26rem]:-translate-y-8 @min-[26rem]:even:-translate-y-8"
-            >
-              <Star subject={subject} {...counts[i]} />
-            </li>
+    <div ref={boxRef} className="relative min-h-[65dvh] flex-1 desk:min-h-96">
+      <svg
+        ref={svgRef}
+        role="group"
+        aria-label={t.nav.galaxy}
+        className="group/sky absolute inset-0 size-full cursor-grab touch-none overflow-hidden select-none"
+      >
+        <g data-view>
+          <g aria-hidden="true">
+            {graph.map(
+              (node, i) =>
+                node.parent !== null && (
+                  <line
+                    key={node.id}
+                    data-line
+                    vectorEffect="non-scaling-stroke"
+                    strokeWidth={active === i || active === node.parent ? 2 : 1.25}
+                    className={`transition-opacity duration-150 ${active === i || active === node.parent ? "stroke-ink-muted" : "stroke-node-off"} ${
+                      lit && active !== i && active !== node.parent ? "opacity-30" : ""
+                    }`}
+                  />
+                ),
+            )}
+          </g>
+          {drawn.map(({ node, i }) => (
+            <g key={node.id} data-node={i} className={`transition-opacity duration-150 ${lit && !lit.has(i) ? "opacity-30" : ""}`}>
+              {node.kind === "semester" && <SemesterDot semester={node.semester} subjects={node.subjects} year={year} studied={studied} />}
+              {node.kind === "subject" && (
+                <SubjectStar
+                  subject={node.subject}
+                  studied={studied}
+                  onFocus={() => {
+                    setFocused(i);
+                    reveal(i);
+                  }}
+                  onBlur={() => setFocused(null)}
+                />
+              )}
+              {node.kind === "file" && <FileDot studied={studied.has(node.id)} open={node.id === openId} />}
+            </g>
           ))}
-        </ul>
+        </g>
+      </svg>
+      <div ref={tipRef} aria-hidden="true" className="pointer-events-none absolute top-0 left-0 flex w-64 justify-center">
+        {pointed?.kind === "file" && (
+          <span className="rounded-md border border-node-off bg-paper px-2 py-1 text-center text-xs wrap-anywhere">{pointed.file.title}</span>
+        )}
       </div>
-    </section>
-  );
-}
-
-function Star({ subject, done, total }: { subject: Subject; done: number; total: number }) {
-  const t = useT();
-  return (
-    <Link href={`/matieres/${subject.slug}`} className="group flex flex-col items-center gap-1 text-center">
-      <span aria-hidden="true" className="relative grid size-16 place-items-center">
-        <svg viewBox="0 0 64 64" className="absolute inset-0 size-full -rotate-90">
-          <circle
-            cx="32"
-            cy="32"
-            r="28"
-            strokeWidth="6"
-            className="fill-paper stroke-node-off transition-colors duration-150 group-hover:fill-paper-line"
-          />
-          {done > 0 && (
-            <circle
-              data-progress
-              cx="32"
-              cy="32"
-              r="28"
-              strokeWidth="6"
-              pathLength="100"
-              strokeDasharray={`${(100 * done) / total} 100`}
-              className="fill-none stroke-moss"
-            />
-          )}
-        </svg>
-        <span className="relative text-xs font-bold">{subject.code}</span>
-      </span>
-      <span className="bg-paper text-xs leading-tight font-medium group-hover:underline">{subject.name}</span>
-      <span className="bg-paper text-xs text-ink-muted tabular-nums">{format(t.galaxy.count, { done, total })}</span>
-    </Link>
+      <div className="absolute top-0 right-0 flex flex-col gap-1.5">
+        {tools.map(({ icon, label, run }) => (
+          <button
+            key={icon}
+            type="button"
+            aria-label={label}
+            title={label}
+            onClick={run}
+            className="grid size-10 cursor-pointer place-items-center rounded-lg border border-node-off bg-paper transition-colors duration-150 hover:border-ink-muted hover:bg-paper-line"
+          >
+            <Icon name={icon} />
+          </button>
+        ))}
+      </div>
+      {open?.kind === "file" && (
+        <section aria-label={open.file.title} className="panel absolute bottom-0 left-0 w-full max-w-sm bg-paper p-3.5 text-sm">
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <h2 className="font-medium wrap-anywhere">{open.file.title}</h2>
+              <p className="mt-0.5 mb-3 text-ink-muted">
+                {open.subject.name} · {t.files.types[open.file.type]}
+                {studied.has(open.id) && ` · ${t.subjects.done}`}
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label={t.galaxy.close}
+              onClick={() => setOpenId(null)}
+              className="-mt-1.5 -mr-1.5 grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg hover:bg-paper-line"
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+          <FileActions file={open.file} year={year} />
+        </section>
+      )}
+    </div>
   );
 }

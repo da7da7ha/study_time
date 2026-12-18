@@ -11,6 +11,7 @@ Done, all committed locally:
 2. Year choice and timer, with the tree rings and the page fold when a focus session ends.
 3. Music panel ("radio"), with YouTube search and pasted links.
 4. Course index (part 1), then real courses, galaxy and subject pages (part 2).
+   The galaxy was then changed from a fixed circle to a floating graph, at the user's request.
 
 In progress: nothing.
 
@@ -38,7 +39,7 @@ Ideas, not approved: export and import progress as a file, a "least studied" hin
 - Next.js 16 (App Router, `cacheComponents` on), React 19, TypeScript (strict), Tailwind CSS 4, vitest. This Next.js is newer than most training data: read the docs in `node_modules/next/dist/docs/` before using an API.
 - Server routes (`app/api/*`) hold all secret keys. Hosting target: Vercel free plan. (GitHub Pages is static only and cannot run the server routes.)
 - Progress, settings and chosen year are stored in `localStorage` through `createStore` (`lib/storage.ts`), under `study_time.*` keys. No database for now, so progress stays in one browser on one device.
-- Galaxy: plain SVG and links in a fixed circle, one star per subject. No physics library.
+- Galaxy: a floating graph in plain SVG, with our own small spring code (`lib/courses/graph.ts`). No physics library.
 - Languages: French and English with a switch. Default French. All interface text lives in translation files (`lib/i18n/fr.json` and `en.json`, same keys in both), never hardcoded in components. Course content stays in its original language.
 
 ## Where things are
@@ -58,7 +59,7 @@ Calm, warm, low glare. One accent color for focus, and a different warm color fo
 | paper-line | `#DDD7C7` | ring track, borders, lines |
 | ink | `#1F2A24` | main text |
 | ink-muted | `#5E665B` | secondary text (5.09:1 on paper) |
-| moss | `#3F7A5A` | focus accent, studied part of the galaxy rings (4.34:1, not for small text) |
+| moss | `#3F7A5A` | focus accent, studied part of the galaxy (rings and file dots) (4.34:1, not for small text) |
 | clay | `#D08A5B` | break accent (2.41:1, never for text) |
 | node-off | `#CFC8B6` | files not studied yet |
 
@@ -79,7 +80,10 @@ Design skills: `ui-ux-pro-max`, if installed, may help with layout, typography, 
    - Remaining time comes from timestamps (`Date.now()`), not from counting ticks, and shows in `document.title`. The end chime is optional and off by default.
    - A focus session is saved only when the focus timer reaches zero on its own with the page open. Skip, reset, and a session that ended while the page was closed save nothing.
    - Skipping a focus session always leads to a short break.
-3. **Galaxy and subject pages.** The galaxy shows only subjects (code and full name), each with a ring for its progress.
+3. **Galaxy and subject pages.** The galaxy is a graph joined by straight lines: semester, its subjects (code, name, progress ring), their files (small dots, moss when studied). Older versions are left out.
+   - Dots float slowly, can be dragged, and drift back when released. The view pans and zooms. With reduced motion nothing floats, but dragging works.
+   - Clicking a file opens a small card with "Study this" and "Open PDF". With the keyboard, files are reached from their subject's table.
+   - `lib/courses/useFloatingGraph.ts` moves the SVG directly at each frame, without React. Keep it that way: rendering 250 dots through React 60 times a second would be slow.
    - Clicking a subject opens its page: a plain table of its files, grouped by type, with search, filters, a "studied" checkbox, "Study this" and "Open PDF".
    - A file is studied when a finished focus session is saved for it or its box is ticked. The latest of the two wins. Older versions never count.
    - Subject codes are in `data/subject-codes.ts`. The browser loads only the chosen year's index.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { circle, countStudied, studiedIds } from "./progress";
+import { countStudied, studiedIds } from "./progress";
 
 const session = (chapterId: string | null, endedAt = 100) => ({ chapterId, endedAt, minutes: 25 });
 
@@ -25,12 +25,5 @@ describe("countStudied", () => {
     const f = (id: string) => ({ id }) as never;
     const subject = { files: [f("a"), f("b"), f("c")], older: [f("old")] };
     expect(countStudied(subject, new Set(["a", "old", "elsewhere"]))).toEqual({ done: 1, total: 3 });
-  });
-});
-
-describe("circle", () => {
-  it("starts at the top and goes clockwise, in percent of the box", () => {
-    expect(circle(4, 40)).toEqual([{ x: 50, y: 10 }, { x: 90, y: 50 }, { x: 50, y: 90 }, { x: 10, y: 50 }]);
-    expect(circle(0, 40)).toEqual([]);
   });
 });

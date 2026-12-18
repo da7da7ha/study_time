@@ -16,12 +16,3 @@ export function studiedIds(sessions: readonly Session[], marks: Marks): Set<stri
 export function countStudied(subject: Pick<Subject, "files">, studied: ReadonlySet<string>): { done: number; total: number } {
   return { done: subject.files.filter((f) => studied.has(f.id)).length, total: subject.files.length };
 }
-
-/** Evenly spaced points, clockwise from the top, in percent of their box. */
-export function circle(count: number, radius: number): { x: number; y: number }[] {
-  const round = (n: number) => Math.round(n * 100) / 100;
-  return Array.from({ length: count }, (_, i) => {
-    const angle = (2 * Math.PI * i) / count;
-    return { x: round(50 + radius * Math.sin(angle)), y: round(50 - radius * Math.cos(angle)) };
-  });
-}
