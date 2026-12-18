@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { MusicQuery, SearchError, Track } from "./search";
+import type { SearchError, Track } from "./search";
 
 export type Search =
   | { status: "idle" | "loading" }
@@ -15,16 +15,14 @@ export function useSearch() {
 
   useEffect(() => () => request.current?.abort(), []);
 
-  /** Gives the tracks found, or null when there are none to use: an error, or a newer search. */
-  const run = useCallback(async (query: MusicQuery): Promise<Track[] | null> => {
+  const run = useCallback(async (text: string) => {
     request.current?.abort();
     const current = new AbortController();
     request.current = current;
     setSearch({ status: "loading" });
-    const params = new URLSearchParams("station" in query ? { station: query.station } : { q: query.text });
     let next: Search;
     try {
-      const response = await fetch(`/api/music/search?${params}`, { signal: current.signal });
+      const response = await fetch(`/api/music/search?${new URLSearchParams({ q: text })}`, { signal: current.signal });
       const body = await response.json();
       next = response.ok
         ? { status: "done", tracks: (body as { tracks: Track[] }).tracks }
@@ -32,9 +30,8 @@ export function useSearch() {
     } catch {
       next = { status: "error", error: "unavailable" };
     }
-    if (current.signal.aborted) return null;
-    setSearch(next);
-    return next.status === "done" ? next.tracks : null;
+    // A newer search may have replaced this one.
+    if (!current.signal.aborted) setSearch(next);
   }, []);
 
   return { search, run };

@@ -4,23 +4,19 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { createStore } from "@/lib/storage";
 import { afterFailure, step, type Queue } from "./queue";
 import type { Track } from "./search";
-import type { StationId } from "./stations";
 import { useMediaSession } from "./useMediaSession";
 
 export type Phase = "off" | "loading" | "playing" | "paused" | "error";
 
-type MusicQueue = Queue<Track> & { station: StationId | null };
-
 export type Music = {
   audioRef: RefObject<HTMLAudioElement | null>;
   track: Track | null;
-  station: StationId | null;
   phase: Phase;
   /** A broken track was just skipped. */
   skipped: boolean;
   volume: number;
   hasNext: boolean;
-  playTracks: (tracks: readonly Track[], index: number, station: StationId | null) => void;
+  playTracks: (tracks: readonly Track[], index: number) => void;
   resume: () => void;
   pause: () => void;
   next: () => void;
@@ -49,7 +45,7 @@ export function useMusic(): Music {
 /** Holds the one audio element. It is always mounted, so the music goes on while pages and panels change. */
 export function MusicProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement>(null);
-  const [queue, setQueue] = useState<MusicQueue | null>(null);
+  const [queue, setQueue] = useState<Queue<Track> | null>(null);
   const [phase, setPhase] = useState<Phase>("off");
   const [skipped, setSkipped] = useState(false);
   const [volume, setVolumeState] = useState(() => volumeStore.get());
@@ -72,7 +68,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const load = useCallback(
-    (next: MusicQueue) => {
+    (next: Queue<Track>) => {
       const audio = audioRef.current;
       if (!audio) return;
       setQueue(next);
@@ -83,10 +79,10 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   );
 
   const playTracks = useCallback<Music["playTracks"]>(
-    (tracks, index, station) => {
+    (tracks, index) => {
       failures.current = 0;
       setSkipped(false);
-      if (tracks[index]) load({ tracks, index, station });
+      if (tracks[index]) load({ tracks, index });
     },
     [load],
   );
@@ -99,7 +95,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const move = useCallback(
     (by: 1 | -1) => {
       const next = queue && step(queue, by);
-      if (next) playTracks(next.tracks, next.index, queue.station);
+      if (next) playTracks(next.tracks, next.index);
     },
     [playTracks, queue],
   );
@@ -124,7 +120,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const onEnded = () => {
     setSkipped(false);
     const following = queue && step(queue, 1);
-    if (following) load({ ...following, station: queue.station });
+    if (following) load(following);
     else setPhase("paused");
   };
 
@@ -134,7 +130,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     const following = afterFailure(queue, failures.current);
     if (following) {
       setSkipped(true);
-      load({ ...following, station: queue.station });
+      load(following);
     } else {
       audioRef.current?.pause();
       setSkipped(false);
@@ -162,7 +158,6 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     () => ({
       audioRef,
       track,
-      station: queue?.station ?? null,
       phase,
       skipped,
       volume,

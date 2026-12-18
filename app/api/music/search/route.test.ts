@@ -30,15 +30,15 @@ describe("music search route", () => {
     expect(jamendo).not.toHaveBeenCalled();
   });
 
-  it("refuses bad words and unknown stations", async () => {
-    for (const params of ["", "q=a", `q=${"a".repeat(101)}`, "station=jazz"]) {
+  it("refuses words that are missing, too short or too long", async () => {
+    for (const params of ["", "q=a", `q=${"a".repeat(101)}`, "station=rain"]) {
       expect(await get(params)).toEqual({ status: 400, body: { error: "badQuery" } });
     }
     expect(jamendo).not.toHaveBeenCalled();
   });
 
-  it("allows 15 requests per address, stations included", async () => {
-    for (let i = 0; i < 15; i++) expect((await get(i % 2 ? "station=rain" : "q=piano")).status).toBe(200);
+  it("allows 15 requests per address", async () => {
+    for (let i = 0; i < 15; i++) expect((await get("q=piano")).status).toBe(200);
     expect(await get("q=piano")).toEqual({ status: 429, body: { error: "tooMany" } });
     expect(jamendo).toHaveBeenCalledTimes(15);
   });

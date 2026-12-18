@@ -1,5 +1,3 @@
-import { stations, type StationId } from "./stations";
-
 export type Licence = { name: string; url: string };
 export type Track = {
   id: string;
@@ -13,33 +11,20 @@ export type Track = {
   page: string;
   licence: Licence;
 };
-export type MusicQuery = { text: string } | { station: StationId };
 export type SearchError = "badQuery" | "missingKey" | "quota" | "tooMany" | "unavailable";
 
 /** The address holds the client ID: never log it or send it to the browser. */
-export function searchUrl(query: MusicQuery, clientId: string): string {
+export function searchUrl(text: string, clientId: string): string {
   const params = new URLSearchParams({
     client_id: clientId,
     format: "json",
     type: "single albumtrack",
     audioformat: "mp32",
     imagesize: "200",
+    limit: "20",
+    search: text,
   });
-  let tags = "";
-  if ("station" in query) {
-    const station = stations[query.station];
-    params.set("limit", "100");
-    params.set("vocalinstrumental", "instrumental");
-    // One track per artist, and no jingles or hour-long mixes.
-    params.set("groupby", "artist_id");
-    params.set("durationbetween", "90_900");
-    if (station.name) params.set("namesearch", station.name);
-    tags = `&tags=${station.tags.join("+")}`;
-  } else {
-    params.set("limit", "20");
-    params.set("search", query.text);
-  }
-  return `https://api.jamendo.com/v3.0/tracks/?${params}${tags}`;
+  return `https://api.jamendo.com/v3.0/tracks/?${params}`;
 }
 
 /** Null unless it is a Creative Commons licence: such a track must not be played. */
@@ -79,15 +64,14 @@ function readTrack(item: Record<string, unknown>): Track | null {
 }
 
 /** Only tracks we may play and credit. One that would show the client ID is dropped. */
-export function readTracks(body: unknown, clientId: string, station?: StationId): Track[] {
+export function readTracks(body: unknown, clientId: string): Track[] {
   const items = (body as { results?: unknown } | null)?.results;
   if (!Array.isArray(items)) return [];
-  const wanted = station && stations[station].title;
   const tracks = new Map<string, Track>();
   for (const item of items) {
     const track = item && typeof item === "object" ? readTrack(item) : null;
     if (!track || tracks.has(track.id) || JSON.stringify(track).includes(clientId)) continue;
-    if (!wanted || wanted.test(track.title)) tracks.set(track.id, track);
+    tracks.set(track.id, track);
   }
   return [...tracks.values()];
 }

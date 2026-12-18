@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { errorFrom, licenceOf, readTracks, searchUrl } from "./search";
-import { isStation, STATIONS } from "./stations";
 
 const ID = "secret-id";
 const raw = {
@@ -17,26 +16,10 @@ const read = (...tracks: unknown[]) => readTracks({ results: tracks }, ID);
 
 describe("searchUrl", () => {
   it("searches words in titles, artists and tags", () => {
-    const url = new URL(searchUrl({ text: "lofi & piano" }, ID));
+    const url = new URL(searchUrl("lofi & piano", ID));
     expect(url.origin + url.pathname).toBe("https://api.jamendo.com/v3.0/tracks/");
     expect(url.searchParams.get("search")).toBe("lofi & piano");
     expect(url.searchParams.get("client_id")).toBe(ID);
-    expect(url.searchParams.get("vocalinstrumental")).toBeNull();
-  });
-
-  it("asks for instrumental tracks with every tag of a station", () => {
-    for (const station of STATIONS) {
-      const url = searchUrl({ station }, ID);
-      expect(new URL(url).searchParams.get("vocalinstrumental")).toBe("instrumental");
-      expect(url).toMatch(/[?&]tags=\w+/);
-      // Jamendo reads an encoded plus as part of the tag.
-      expect(url).not.toContain("%2B");
-    }
-  });
-
-  it("knows its stations only", () => {
-    expect(isStation("rain")).toBe(true);
-    for (const name of ["", "jazz", "toString", null]) expect(isStation(name)).toBe(false);
   });
 });
 
@@ -87,12 +70,6 @@ describe("readTracks", () => {
 
   it("gives nothing for a strange answer", () => {
     for (const body of [null, {}, { results: "x" }, { results: [null, 1] }]) expect(readTracks(body, ID)).toEqual([]);
-  });
-
-  it("keeps rain out of brains, trains and rainbows", () => {
-    const names = ["Rain", "Rainy Night", "Soft Raindrops", "Brain hurricane", "Rainbow", "Train"];
-    const tracks = readTracks({ results: names.map((name, i) => ({ ...raw, id: String(i), name })) }, ID, "rain");
-    expect(tracks.map((t) => t.title)).toEqual(["Rain", "Rainy Night", "Soft Raindrops"]);
   });
 });
 

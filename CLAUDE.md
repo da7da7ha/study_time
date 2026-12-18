@@ -9,7 +9,7 @@ Read this whole file before doing anything. Then run `git log --oneline` and `gi
 Done, all committed locally:
 1. Project skeleton: Next.js, Tailwind tokens, French and English switch.
 2. Year choice and timer, with the tree rings and the page fold when a focus session ends.
-3. Music panel ("radio"). It first used YouTube; since 18 December 2026 it plays plain audio from Jamendo, with 5 stations and a search.
+3. Music panel ("radio"). It first used YouTube; since 18 December 2026 it plays plain audio from Jamendo, found by search only (the stations were removed at the user's request).
 4. Course index (part 1), then real courses, galaxy and subject pages (part 2).
    The galaxy was then changed from a fixed circle to a floating graph, then to natural-looking clusters with links between files, at the user's request.
 5. Web search (Tavily) and 6. chatbot (Groq), two tabs of one floating panel, opened by a round button on every page. Details and things to check by hand: `docs/autopilot-log.md`.
@@ -88,12 +88,11 @@ Design skills: `ui-ux-pro-max`, if installed, may help with layout, typography, 
    - Clicking a subject opens its page: a plain table of its files, grouped by type, with search, filters, a "studied" checkbox, "Study this" and "Open PDF".
    - A file is studied when a finished focus session is saved for it or its box is ticked. The latest of the two wins. Older versions never count.
    - Subject codes are in `data/subject-codes.ts`. The browser loads only the chosen year's index.
-4. **Music.** Plain audio from Jamendo: 5 stations and a search. No video.
+4. **Music.** Plain audio from Jamendo, found by search only: no stations or ready-made playlists, the student chooses. No video.
    - Non-commercial only: no ads, no payments, no affiliate links on this site.
    - Credit is required: the radio always shows the title, the artist, a link to the track's Jamendo page, and its Creative Commons licence with a link. A track without licence data is dropped on the server and never plays.
    - `app/api/music/search` calls Jamendo API v3.0 (`/tracks`) with `JAMENDO_CLIENT_ID`. The ID never reaches the browser: `readTracks` removes Jamendo's app token from audio links and drops any track that would show the ID. The request address holds the ID, so never log it.
-   - Quota: 35,000 requests per month for the whole site. Jamendo is asked only on Enter or on a station click, 15 requests per 10 minutes per IP. Good answers are cached for 24 hours, errors never (Jamendo sends most errors with status 200). Do not store music or build offline listening: the terms forbid it.
-   - Stations are in `lib/music/stations.ts`, instrumental only, one track per artist, 90 seconds to 15 minutes. Rain and Forest search titles inside `ambient`, because their own tags have too few tracks.
+   - Quota: 35,000 requests per month for the whole site. Jamendo is asked only on Enter, 15 requests per 10 minutes per IP. Good answers are cached for 24 hours, errors never (Jamendo sends most errors with status 200). Do not store music or build offline listening: the terms forbid it.
    - One `<audio>` element in `MusicProvider` (root layout, through `AppShell`), always mounted, so music goes on across pages. No autoplay on load. The queue stops after its last track. A broken track is skipped, and it gives up after 3 in a row.
    - The wood slice has the album picture in the middle and one ring per focus session finished today. It turns only while playing, never with reduced motion.
    - Place: top right in the study room on wide screens, bottom right corner on other pages, docked at the bottom on small screens. X turns the music off.

@@ -6,44 +6,30 @@ import { format } from "@/lib/i18n/messages";
 import { useT } from "@/lib/i18n/useLocale";
 import { useMusic } from "@/lib/music/MusicProvider";
 import type { Track } from "@/lib/music/search";
-import { STATIONS, type StationId } from "@/lib/music/stations";
 import { useSearch } from "@/lib/music/useSearch";
 import { cleanQuery, MAX_QUERY } from "@/lib/query";
 
-/** Stations, search and results. Jamendo is only asked on a click or on Enter, never while typing. */
+/** Search and results. Jamendo is only asked on Enter, never while typing. */
 export function MusicPicker({ onPicked }: { onPicked: () => void }) {
   const t = useT();
-  const { track, station, playTracks } = useMusic();
+  const { track, playTracks } = useMusic();
   const { search, run } = useSearch();
   const [text, setText] = useState("");
   const [badQuery, setBadQuery] = useState(false);
   const [listOpen, setListOpen] = useState(false);
-  // Which station the results come from, if any.
-  const [source, setSource] = useState<StationId | null>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const tracks = search.status === "done" ? search.tracks : [];
-
-  const pickStation = async (id: StationId) => {
-    setBadQuery(false);
-    setListOpen(false);
-    setSource(id);
-    const found = await run({ station: id });
-    if (!found?.length) return;
-    playTracks(found, 0, id);
-    onPicked();
-  };
 
   const submit = () => {
     const query = cleanQuery(text);
     setBadQuery(!query);
     if (!query) return;
-    setSource(null);
     setListOpen(true);
-    void run({ text: query });
+    void run(query);
   };
 
   const playResult = (index: number) => {
-    playTracks(tracks, index, source);
+    playTracks(tracks, index);
     onPicked();
     // The list folds, so the timer stays the main thing on the screen.
     setListOpen(false);
@@ -64,21 +50,6 @@ export function MusicPicker({ onPicked }: { onPicked: () => void }) {
 
   return (
     <div className="pb-2">
-      <div role="group" aria-label={t.music.stations} className="mb-2 flex justify-between gap-1">
-        {STATIONS.map((id) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={station === id}
-            onClick={() => void pickStation(id)}
-            className={`min-h-9 grow cursor-pointer rounded-lg border px-1 text-xs whitespace-nowrap transition-colors duration-150 hover:border-ink-muted hover:text-ink min-[360px]:text-sm ${
-              station === id ? "border-ink-muted bg-paper-line font-medium text-ink" : "border-node-off text-ink-muted"
-            }`}
-          >
-            {t.music.names[id]}
-          </button>
-        ))}
-      </div>
       <form
         role="search"
         onSubmit={(e) => {

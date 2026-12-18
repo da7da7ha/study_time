@@ -98,8 +98,6 @@
     "results": "Résultats",
     "found": "Morceaux : {count}",
     "noResults": "Aucun morceau trouvé. Essaie avec d'autres mots.",
-    "stations": "Stations",
-    "names": { "lofi": "Lo-fi", "piano": "Piano", "rain": "Pluie", "forest": "Forêt", "ambient": "Ambient" },
     "searchErrors": {
       "badQuery": "Écris entre 2 et 100 caractères.",
       "missingKey": "La musique n'est pas disponible pour le moment.",
@@ -107,7 +105,7 @@
       "tooMany": "Beaucoup de recherches d'un coup. Attends quelques minutes.",
       "unavailable": "Jamendo ne répond pas. Réessaie dans un instant."
     },
-    "choose": "Choisis une station ou cherche un morceau",
+    "choose": "Cherche un morceau, un artiste ou un style",
     "status": { "loading": "Chargement", "playing": "En lecture", "paused": "En pause" },
     "error": "Lecture impossible. Vérifie ta connexion, ou essaie autre chose.",
     "skipped": "Ce morceau ne marche pas, on passe au suivant.",
