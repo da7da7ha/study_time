@@ -22,11 +22,13 @@ type Props = {
   onToggleMenu?: () => void;
   onChangeYear?: () => void;
   onOpenRadio?: () => void;
+  helpOpen?: boolean;
+  onToggleHelp?: () => void;
 };
 
 const button = "panel flex min-h-11 cursor-pointer items-center gap-2 px-3 text-sm text-ink-muted transition-colors duration-150 hover:border-ink-muted hover:text-ink";
 
-export function TopBar({ year, menuOpen, radioOpen, onToggleMenu, onChangeYear, onOpenRadio }: Props) {
+export function TopBar({ year, menuOpen, radioOpen, onToggleMenu, onChangeYear, onOpenRadio, helpOpen, onToggleHelp }: Props) {
   const t = useT();
 
   return (
@@ -52,6 +54,19 @@ export function TopBar({ year, menuOpen, radioOpen, onToggleMenu, onChangeYear, 
       {year && <SubjectCodes key={year} year={year} />}
       <div className="flex flex-1 justify-center">{year && <Today />}</div>
       {year && <TimerPill />}
+      {year && (
+        <button
+          id="help-opener"
+          type="button"
+          aria-expanded={helpOpen}
+          aria-label={t.help.heading}
+          title={t.help.heading}
+          onClick={onToggleHelp}
+          className={button}
+        >
+          <Icon name="help" />
+        </button>
+      )}
       {year && (
         <button
           id="radio-opener"

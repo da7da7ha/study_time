@@ -5,9 +5,10 @@ import { Icon } from "@/components/Icon";
 import { format } from "@/lib/i18n/messages";
 import { useT } from "@/lib/i18n/useLocale";
 import { readInput } from "@/lib/music/playlist";
-import { cleanQuery, MAX_QUERY, type SearchResult } from "@/lib/music/search";
+import type { SearchResult } from "@/lib/music/search";
 import type { Track } from "@/lib/music/useMusic";
 import type { Search } from "@/lib/music/useSearch";
+import { cleanQuery, MAX_QUERY } from "@/lib/query";
 
 type Props = {
   search: Search;

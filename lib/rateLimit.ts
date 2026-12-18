@@ -19,3 +19,8 @@ export function createRateLimit(max: number, windowMs: number) {
 
   return Object.assign(allow, { size: () => calls.size });
 }
+
+/** Vercel sets this header itself. Without a proxy, as on a student's own computer, everyone shares one address. */
+export function addressOf(request: Request): string {
+  return request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
+}

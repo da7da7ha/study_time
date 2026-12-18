@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
-import { createRateLimit } from "@/lib/rateLimit";
+import { cleanQuery } from "@/lib/query";
+import { addressOf, createRateLimit } from "@/lib/rateLimit";
 import {
-  cleanQuery,
   errorFrom,
   expiryOf,
   MAX_AGE_MS,
@@ -21,11 +21,6 @@ const headers = { "Cache-Control": "no-store" };
 
 function fail(error: SearchError) {
   return Response.json({ error }, { status: statuses[error], headers });
-}
-
-/** Vercel sets this header itself. Without a proxy, as on a student's own computer, everyone shares one address. */
-function addressOf(request: NextRequest): string {
-  return request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
 }
 
 async function askYouTube(query: string, key: string): Promise<SearchAnswer | SearchError> {

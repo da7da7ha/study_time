@@ -1,16 +1,9 @@
 /** YouTube data is never shown or kept by us for longer than this. */
 export const MAX_AGE_MS = 24 * 60 * 60 * 1000;
-export const MAX_QUERY = 100;
 
 export type SearchResult = { id: string; title: string; channel: string; thumbnail: string | null };
 export type SearchError = "badQuery" | "missingKey" | "quota" | "tooMany" | "unavailable";
 export type SearchAnswer = { results: SearchResult[]; expiresAt: number };
-
-/** The same words always give the same text, so a repeated search is answered from the cache. */
-export function cleanQuery(text: string): string | null {
-  const query = text.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
-  return query.length >= 2 && query.length <= MAX_QUERY ? query : null;
-}
 
 /** The key is not part of the address, so it cannot end up in a log. */
 export function searchUrl(query: string): string {

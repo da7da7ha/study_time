@@ -1,6 +1,6 @@
 # study_time
 
-A focus website for software engineering students (ISIMM, L1 to L3). The student picks a year, opens the timer, studies a chapter, and each finished session counts towards that subject in a "galaxy" of progress. Music sits in a side panel; web search and a study chatbot will too.
+A focus website for software engineering students (ISIMM, L1 to L3). The student picks a year, opens the timer, studies a chapter, and each finished session counts towards that subject in a "galaxy" of progress. Music, web search and a study chatbot sit in side panels.
 
 Read this whole file before doing anything. Then run `git log --oneline` and `git status`: if they disagree with the Status section, trust git and tell the user.
 
@@ -12,13 +12,12 @@ Done, all committed locally:
 3. Music panel ("radio"), with YouTube search and pasted links.
 4. Course index (part 1), then real courses, galaxy and subject pages (part 2).
    The galaxy was then changed from a fixed circle to a floating graph, at the user's request.
+5. Web search (Tavily) and 6. chatbot (Groq), two tabs of one panel. Details and things to check by hand: `docs/autopilot-log.md`.
 
 In progress: nothing.
 
 Left, in this order. Each one needs its own plan and a yes:
 
-5. Web search panel (Tavily).
-6. Chatbot panel (Groq).
 7. Polish (accessibility, mobile layout, empty and error states), then deploy to Vercel and set the keys there.
 
 Small gap: "Open PDF" has no GitHub fallback yet (see Course data).
@@ -44,9 +43,9 @@ Ideas, not approved: export and import progress as a file, a "least studied" hin
 
 ## Where things are
 
-- `app/`: pages `/` (study room), `/galaxie`, `/matieres`, `/matieres/[subject]`; route `api/music/search`; color tokens in `globals.css`
-- `components/shell/`: the frame around every page (top bar, sidebar, study options). `components/courses/`, `components/music/`: their features. Timer parts are directly in `components/`.
-- `lib/timer/` (engine), `lib/courses/` (catalog, file table, progress), `lib/music/`, `lib/tree/` (rings, fold), `lib/rateLimit.ts` (reusable for the next server routes). Tests sit next to the code.
+- `app/`: pages `/` (study room), `/galaxie`, `/matieres`, `/matieres/[subject]`; routes `api/music/search`, `api/web/search`, `api/chat`; color tokens in `globals.css`
+- `components/shell/`: the frame around every page (top bar, sidebar, study options). `components/courses/`, `components/music/`, `components/help/` (chatbot and web search): their features. Timer parts are directly in `components/`.
+- `lib/timer/` (engine), `lib/courses/` (catalog, file table, progress), `lib/music/`, `lib/web/`, `lib/chat/`, `lib/tree/` (rings, fold), `lib/rateLimit.ts` and `lib/query.ts` (shared by the server routes). Tests sit next to the code.
 - `data/`: subject codes and radio stations. `public/data/`: the course index. `scripts/`: the index script.
 
 ## Design: "Paper and moss" (light theme)
@@ -93,12 +92,14 @@ Design skills: `ui-ux-pro-max`, if installed, may help with layout, typography, 
    - Search uses the YouTube Data API v3 from `app/api/music/search`, only when Enter is pressed, 15 searches per 10 minutes per IP. Google allows 100 searches per day for the whole site (December 2026).
    - Answers are cached for 24 hours and never shown after that. Nothing from the API goes into `localStorage`.
    - Without a key or quota, pasting a YouTube link still works.
-5. **Web search (not built).** In-site web search through a server route calling Tavily (free tier is about 1,000 credits per month, no card). Cache repeated queries and rate limit per IP. Show the result list inside the app. Results open in a new tab, because many sites refuse to be embedded.
-6. **Chatbot (not built).** Side panel calling Groq (OpenAI-compatible API) from a server route, streaming the answer.
-   - Model name comes from the `GROQ_MODEL` environment variable (suggested: a Qwen model). Check the current model list and free limits on the Groq console before choosing, because they change.
-   - System prompt: a study helper for software engineering students, answers in the student's language, short and clear, admits when unsure.
-   - It receives the current subject and file title as context, so "explain this chapter" works.
+5. **Web search.** Tab of the help panel. `app/api/web/search` calls Tavily (free tier is about 1,000 credits per month, one per search), only when Enter is pressed, 15 searches per 10 minutes per IP. Good answers are cached for 24 hours. Results open in a new tab, because many sites refuse to be embedded.
+6. **Chatbot.** Tab of the help panel. `app/api/chat` calls Groq and streams plain text, 20 questions per 10 minutes per IP.
+   - Models: `GROQ_MODEL` first (`openai/gpt-oss-120b` if empty), then `qwen/qwen3.8-27b`, then `openai/gpt-oss-20b`, when one is over its limit or down. A friendly message shows if all fail. On the free plan each has about 100 requests a day and 8,000 tokens a minute for the whole site (December 2026), so only the latest messages are sent.
+   - System prompt (`lib/chat/chat.ts`): a study helper for software engineering students, answers in the student's language, short and clear, admits when unsure.
+   - It receives the picked subject and file title, so "explain this chapter" works. The panel shows which file that is.
+   - The conversation stays in memory only. Answers are shown with our own small Markdown reader (`lib/chat/markdown.ts`), never as HTML.
    - Reading PDF text for answers is NOT part of version 1. The 10 `.md` notes may be read later, only after the user has checked them.
+7. **Help panel.** One button in the top bar opens both tabs. It sits under the radio in the study room, in its own column on other pages, and above the page on small screens. It must never cover the YouTube player. It stays mounted while closed, so nothing is lost.
 
 ## Course data
 
@@ -120,7 +121,7 @@ Rules (folder layout, type rules and odd cases are in `docs/course-layout.md`):
 
 ## Environment variables
 
-Put these in `.env.local` (never commit it) and keep a `.env.example` with empty values. Only `GITHUB_TOKEN` (optional) and `YOUTUBE_API_KEY` are used so far.
+Put these in `.env.local` (never commit it) and keep a `.env.example` with empty values. All are used; `GITHUB_TOKEN` is optional, and each missing key only turns its own feature off with a friendly message.
 
 ```
 TAVILY_API_KEY=

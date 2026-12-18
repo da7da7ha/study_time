@@ -123,6 +123,48 @@
     "volume": "Volume",
     "close": "Turn off the radio"
   },
+  "help": {
+    "heading": "Assistant and web search",
+    "tabs": { "chat": "Assistant", "web": "Web search" },
+    "close": "Close"
+  },
+  "web": {
+    "hint": "Search the web",
+    "intro": "Type your search, then press Enter.",
+    "searching": "Searching…",
+    "results": "Results",
+    "found": "Results: {count}",
+    "none": "Nothing found. Try other words.",
+    "newTab": "new tab",
+    "errors": {
+      "badQuery": "Type between 2 and 200 characters.",
+      "missingKey": "Web search is not available right now.",
+      "quota": "This month's searches are used up.",
+      "tooMany": "That is a lot of searches. Wait a few minutes.",
+      "unavailable": "The search is not answering. Try again in a moment."
+    }
+  },
+  "chat": {
+    "intro": "Ask a question about your course. The assistant knows the title of the file you picked, but not its content.",
+    "hint": "Ask your question",
+    "about": "About: {file}",
+    "send": "Send",
+    "stop": "Stop",
+    "clear": "Clear",
+    "you": "You:",
+    "bot": "Assistant:",
+    "waiting": "The assistant is thinking…",
+    "writing": "The assistant is writing…",
+    "warning": "It can be wrong: check with your course.",
+    "errors": {
+      "badQuestion": "Type a question of at most 2000 characters.",
+      "missingKey": "The assistant is not available right now.",
+      "tooMany": "That is a lot of questions. Wait a few minutes.",
+      "busy": "The assistant is very busy. Try again in a minute.",
+      "unavailable": "The assistant is not answering. Try again in a moment.",
+      "cut": "The answer was cut. You can ask again."
+    }
+  },
   "settings": {
     "heading": "Settings",
     "focus": "Focus (min)",

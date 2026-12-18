@@ -9,6 +9,7 @@ const icons = {
   fit: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />,
   radio: <path d="M4 9h16v11H4zM7 9l9-5M8 14.5h.01M12 13h5M12 16h5" />,
   search: <path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM16 16l4 4" />,
+  help: <path d="M5 5h14v11h-7l-4 3.5V16H5zM9 9h6M9 12h4" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   timer: <path d="M12 8v5l3 2M9 2h6M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z" />,

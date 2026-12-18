@@ -123,6 +123,48 @@
     "volume": "Volume",
     "close": "Éteindre la radio"
   },
+  "help": {
+    "heading": "Assistant et recherche web",
+    "tabs": { "chat": "Assistant", "web": "Recherche web" },
+    "close": "Fermer"
+  },
+  "web": {
+    "hint": "Chercher sur le web",
+    "intro": "Écris ta recherche, puis appuie sur Entrée.",
+    "searching": "Recherche…",
+    "results": "Résultats",
+    "found": "Résultats : {count}",
+    "none": "Aucun résultat. Essaie avec d'autres mots.",
+    "newTab": "nouvel onglet",
+    "errors": {
+      "badQuery": "Écris entre 2 et 200 caractères.",
+      "missingKey": "La recherche web n'est pas disponible pour le moment.",
+      "quota": "Les recherches du mois sont épuisées.",
+      "tooMany": "Beaucoup de recherches d'un coup. Attends quelques minutes.",
+      "unavailable": "La recherche ne répond pas. Réessaie dans un instant."
+    }
+  },
+  "chat": {
+    "intro": "Pose une question sur ton cours. L'assistant connaît le titre du fichier choisi, mais pas son contenu.",
+    "hint": "Pose ta question",
+    "about": "À propos de : {file}",
+    "send": "Envoyer",
+    "stop": "Arrêter",
+    "clear": "Effacer",
+    "you": "Toi :",
+    "bot": "Assistant :",
+    "waiting": "L'assistant réfléchit…",
+    "writing": "L'assistant écrit…",
+    "warning": "Il peut se tromper : vérifie avec ton cours.",
+    "errors": {
+      "badQuestion": "Écris une question de 2000 caractères au maximum.",
+      "missingKey": "L'assistant n'est pas disponible pour le moment.",
+      "tooMany": "Beaucoup de questions d'un coup. Attends quelques minutes.",
+      "busy": "L'assistant est très demandé. Réessaie dans une minute.",
+      "unavailable": "L'assistant ne répond pas. Réessaie dans un instant.",
+      "cut": "La réponse a été coupée. Tu peux reposer ta question."
+    }
+  },
   "settings": {
     "heading": "Réglages",
     "focus": "Concentration (min)",
