@@ -101,7 +101,7 @@ function Desk({ year, radioOpen, setRadioOpen, children }: DeskProps) {
         <aside className={radioInline ? "flex w-[356px] shrink-0 flex-col gap-2.5" : "contents"}>
           <MusicPanel inline={radioInline} open={radioOpen} onOpenChange={setRadioOpen} />
           {radioInline && (
-            <div className="panel min-h-0 flex-1 overflow-y-auto p-4">
+            <div className="panel min-h-0 flex-1 overflow-y-auto p-4 pb-20">
               <StudyOptions year={year} />
             </div>
           )}

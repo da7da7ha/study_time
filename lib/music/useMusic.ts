@@ -1,26 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { stations, type Station, type StationId } from "@/data/playlists";
 import { createStore } from "@/lib/storage";
-import { stepIndex, stepStation } from "./playlist";
+import { stepIndex } from "./playlist";
 import { createPlayer, PlayerState, type Media, type YouTubePlayer } from "./youtube";
 
 export type Phase = "off" | "loading" | "playing" | "paused" | "error";
 
 export type Track = { id: string; title: string };
 
-/** What the radio is set to: a station, a pasted playlist, or a list of videos played one after the other. */
+/** What the radio is set to: a pasted playlist, or a list of videos played one after the other. */
 type Source =
-  | { kind: "station"; station: Station }
   | { kind: "playlist"; id: string }
   | { kind: "queue"; tracks: readonly Track[]; index: number; expiresAt: number };
-
-const stationStore = createStore<StationId | null>(
-  "study_time.station",
-  (raw) => stations.find((s) => s.id === raw)?.id ?? null,
-  null,
-);
 
 const volumeStore = createStore<number>(
   "study_time.volume",
@@ -36,11 +28,7 @@ export function pauseMusic() {
 }
 
 export function useMusic() {
-  // Read once, not synced: each tab has its own player, and must show what that one is doing.
-  const [source, setSourceState] = useState<Source | null>(() => {
-    const station = stations.find((s) => s.id === stationStore.get());
-    return station ? { kind: "station", station } : null;
-  });
+  const [source, setSourceState] = useState<Source | null>(null);
   // The player's events arrive outside React, and need the latest value.
   const sourceRef = useRef(source);
   const [volume, setVolumeState] = useState(() => volumeStore.get());
@@ -182,22 +170,11 @@ export function useMusic() {
     [setSource, start],
   );
 
-  const pickStation = useCallback(
-    (station: Station) => {
-      setSource({ kind: "station", station });
-      stationStore.set(station.id);
-      if (station.playlistId) void start({ kind: "playlist", id: station.playlistId });
-      else stop();
-    },
-    [setSource, start, stop],
-  );
-
   const play = useCallback(() => {
     const now = sourceRef.current;
     if (now?.kind === "queue") playTracks(now.tracks, now.index, now.expiresAt);
-    else if (now?.kind === "playlist") playPlaylist(now.id);
-    else if (now?.station.playlistId) pickStation(now.station);
-  }, [pickStation, playPlaylist, playTracks]);
+    else if (now) playPlaylist(now.id);
+  }, [playPlaylist, playTracks]);
 
   const toggle = useCallback(() => {
     if (phase === "playing" || phase === "loading") {
@@ -211,22 +188,18 @@ export function useMusic() {
     }
   }, [phase, pause, play]);
 
-  /** Previous or next in whatever is playing: results, a pasted playlist, or the stations. */
+  /** Previous or next in whatever is playing: results or a pasted playlist. */
   const step = useCallback(
     (by: 1 | -1) => {
       const now = sourceRef.current;
       if (now?.kind === "queue") {
         playTracks(now.tracks, stepIndex(now.tracks.length, now.index, by), now.expiresAt);
-      } else if (now?.kind === "playlist") {
-        if (!ready.current) return;
+      } else if (now && ready.current) {
         if (by === 1) player.current?.nextVideo();
         else player.current?.previousVideo();
-      } else {
-        const next = stepStation(stations, now?.station.id ?? null, by);
-        if (next) pickStation(next);
       }
     },
-    [pickStation, playTracks],
+    [playTracks],
   );
 
   const setVolume = useCallback((value: number) => {
@@ -237,12 +210,10 @@ export function useMusic() {
 
   return {
     screenRef,
-    station: source?.kind === "station" ? source.station : null,
     track: source?.kind === "queue" ? source.tracks[source.index] : null,
-    canPlay: source !== null && (source.kind !== "station" || source.station.playlistId !== null),
+    canPlay: source !== null,
     phase,
     volume,
-    pickStation,
     playTracks,
     playPlaylist,
     toggle,

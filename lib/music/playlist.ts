@@ -14,20 +14,6 @@ export function parsePlaylistId(link: string): string | null {
   return PLAYLIST_ID.test(id) ? id : null;
 }
 
-type StationLike = { id: string; playlistId: string | null };
-
-/** The next (1) or previous (-1) station, passing over those without a link while any station has one. */
-export function stepStation<T extends StationLike>(stations: readonly T[], currentId: string | null, by: 1 | -1): T | null {
-  const anyReady = stations.some((s) => s.playlistId !== null);
-  const current = stations.findIndex((s) => s.id === currentId);
-  let index = current === -1 && by === -1 ? stations.length : current;
-  for (let i = 0; i < stations.length; i++) {
-    index = (index + by + stations.length) % stations.length;
-    if (!anyReady || stations[index].playlistId !== null) return stations[index];
-  }
-  return null;
-}
-
 const VIDEO_ID = /^[\w-]{11}$/;
 
 export type Input = { kind: "playlist" | "video"; id: string } | { kind: "badLink" } | { kind: "search" };

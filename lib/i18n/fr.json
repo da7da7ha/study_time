@@ -95,8 +95,6 @@
   },
   "music": {
     "heading": "Radio",
-    "stations": "Stations",
-    "search": "Chercher une musique",
     "searchHint": "Chercher, ou coller un lien YouTube",
     "searching": "Recherche…",
     "results": "Résultats",
@@ -111,10 +109,8 @@
       "tooMany": "Beaucoup de recherches d'un coup. Attends quelques minutes, ou colle un lien YouTube.",
       "unavailable": "YouTube ne répond pas. Réessaie, ou colle un lien YouTube."
     },
-    "names": { "lofi": "Lo-fi", "piano": "Piano", "rain": "Pluie", "forest": "Forêt" },
-    "choose": "Choisis une station",
-    "comingSoon": "Lien bientôt disponible",
-    "status": { "loading": "Chargement : {name}", "playing": "En lecture : {name}", "paused": "En pause : {name}" },
+    "choose": "Cherche une musique pour commencer",
+    "status": { "loading": "Chargement", "playing": "En lecture", "paused": "En pause" },
     "error": "Lecture impossible. Essaie autre chose.",
     "play": "Lancer la musique",
     "pause": "Mettre la musique en pause",

@@ -9,7 +9,7 @@ Read this whole file before doing anything. Then run `git log --oneline` and `gi
 Done, all committed locally:
 1. Project skeleton: Next.js, Tailwind tokens, French and English switch.
 2. Year choice and timer, with the tree rings and the page fold when a focus session ends.
-3. Music panel ("radio"), with YouTube search and pasted links.
+3. Music panel ("radio"), with YouTube search and pasted links. Later redrawn as a wood slice with the player as its window, and the 4 stations were removed at the user's request.
 4. Course index (part 1), then real courses, galaxy and subject pages (part 2).
    The galaxy was then changed from a fixed circle to a floating graph, at the user's request.
 5. Web search (Tavily) and 6. chatbot (Groq), two tabs of one floating panel, opened by a round button on every page. Details and things to check by hand: `docs/autopilot-log.md`.
@@ -21,9 +21,6 @@ Left, in this order. Each one needs its own plan and a yes:
 7. Polish (accessibility, mobile layout, empty and error states), then deploy to Vercel and set the keys there.
 
 Small gap: "Open PDF" has no GitHub fallback yet (see Course data).
-
-Waiting on the user:
-- YouTube playlist links for the 4 stations. `data/playlists.ts` holds placeholders, so no station plays yet. Never invent playlist ids.
 
 Ideas, not approved: export and import progress as a file, a "least studied" hint, a Ctrl K launcher, working offline.
 
@@ -46,7 +43,7 @@ Ideas, not approved: export and import progress as a file, a "least studied" hin
 - `app/`: pages `/` (study room), `/galaxie`, `/matieres`, `/matieres/[subject]`; routes `api/music/search`, `api/web/search`, `api/chat`; color tokens in `globals.css`
 - `components/shell/`: the frame around every page (top bar, sidebar, study options). `components/courses/`, `components/music/`, `components/help/` (chatbot and web search): their features. Timer parts are directly in `components/`.
 - `lib/timer/` (engine), `lib/courses/` (catalog, file table, progress), `lib/music/`, `lib/web/`, `lib/chat/`, `lib/help/` (the floating panel), `lib/tree/` (rings, fold), `lib/rateLimit.ts` and `lib/query.ts` (shared by the server routes). Tests sit next to the code.
-- `data/`: subject codes and radio stations. `public/data/`: the course index. `scripts/`: the index script.
+- `data/`: subject codes. `public/data/`: the course index. `scripts/`: the index script.
 
 ## Design: "Paper and moss" (light theme)
 
@@ -86,7 +83,9 @@ Design skills: `ui-ux-pro-max`, if installed, may help with layout, typography, 
    - Clicking a subject opens its page: a plain table of its files, grouped by type, with search, filters, a "studied" checkbox, "Study this" and "Open PDF".
    - A file is studied when a finished focus session is saved for it or its box is ticked. The latest of the two wins. Older versions never count.
    - Subject codes are in `data/subject-codes.ts`. The browser loads only the chosen year's index.
-4. **Music.** YouTube IFrame Player, 4 stations chosen by us, search, and pasted links.
+4. **Music.** YouTube IFrame Player, search, and pasted links. No fixed stations.
+   - The player is exactly 200 x 200 px, the smallest size YouTube allows, on the left of the radio. Title, play/pause and volume are next to it, the search is below. The wood rings are drawn behind it.
+   - Place: top right in the study room on wide screens, bottom right corner on other pages, docked at the bottom on small screens. Nothing loads from YouTube before a song is picked.
    - The player stays visible and at least 200 x 200 px. Do NOT hide it, clip it, cover it, or extract audio: YouTube's API policies require this.
    - It lives in the root layout (through `AppShell`), always at the same place in the tree, because moving it would reload it and stop the music.
    - Search uses the YouTube Data API v3 from `app/api/music/search`, only when Enter is pressed, 15 searches per 10 minutes per IP. Google allows 100 searches per day for the whole site (December 2026).

@@ -74,18 +74,18 @@ body {
 
   /* Room at the end of the page, so nothing stays under the corner radio. */
   body:has([data-radio="open"]) #main {
-    padding-bottom: 19rem;
-    scroll-padding-bottom: 19rem;
+    padding-bottom: 20rem;
+    scroll-padding-bottom: 20rem;
   }
 }
 
 @media (width < 78rem) {
   html:has([data-radio="open"]) {
-    scroll-padding-bottom: 19rem;
+    scroll-padding-bottom: 20rem;
   }
 
   body:has([data-radio="open"]) {
-    padding-bottom: 19rem;
+    padding-bottom: 20rem;
   }
 }
 
@@ -127,6 +127,13 @@ body {
   opacity: 1;
   transform: none;
   transition-delay: 0s;
+}
+
+/* On small screens the assistant and the radio share the height. */
+@media (width < 78rem) {
+  body:has(.help[data-open]) .radio-results {
+    max-height: 6rem;
+  }
 }
 
 /* The page must not scroll behind the full-screen assistant. */

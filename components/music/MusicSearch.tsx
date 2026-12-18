@@ -13,16 +13,13 @@ import { cleanQuery, MAX_QUERY } from "@/lib/query";
 type Props = {
   search: Search;
   playingId: string | undefined;
-  autoFocus: boolean;
   onSearch: (query: string) => void;
   onPlayTracks: (tracks: readonly Track[], index: number, expiresAt?: number) => void;
   onPlayPlaylist: (id: string) => void;
-  /** Called once something plays, where the whole search should go away. */
-  onPlayed?: () => void;
 };
 
 /** One field for words to search and for YouTube links. Nothing happens before Enter. */
-export function MusicSearch({ search, playingId, autoFocus, onSearch, onPlayTracks, onPlayPlaylist, onPlayed }: Props) {
+export function MusicSearch({ search, playingId, onSearch, onPlayTracks, onPlayPlaylist }: Props) {
   const t = useT();
   const [text, setText] = useState("");
   const [listOpen, setListOpen] = useState(true);
@@ -38,7 +35,6 @@ export function MusicSearch({ search, playingId, autoFocus, onSearch, onPlayTrac
       else onPlayTracks([{ id: input.id, title: "" }], 0);
       setText("");
       setListOpen(false);
-      onPlayed?.();
     } else if (input.kind === "badLink") {
       setProblem("badLink");
     } else if (!cleanQuery(text)) {
@@ -55,7 +51,6 @@ export function MusicSearch({ search, playingId, autoFocus, onSearch, onPlayTrac
     // The list folds, so the timer stays the main thing on the screen.
     setListOpen(false);
     toggleRef.current?.focus();
-    onPlayed?.();
   };
 
   const message =
@@ -86,7 +81,6 @@ export function MusicSearch({ search, playingId, autoFocus, onSearch, onPlayTrac
           type="search"
           value={text}
           maxLength={2 * MAX_QUERY}
-          autoFocus={autoFocus}
           aria-label={t.music.searchHint}
           placeholder={t.music.searchHint}
           enterKeyHint="search"
@@ -112,7 +106,7 @@ export function MusicSearch({ search, playingId, autoFocus, onSearch, onPlayTrac
         )}
       </div>
       {listOpen && results.length > 0 && (
-        <ul aria-label={t.music.results} className="max-h-[min(11rem,27dvh)] overflow-y-auto">
+        <ul aria-label={t.music.results} className="radio-results max-h-[min(11rem,27dvh)] overflow-y-auto">
           {results.map((result, i) => (
             <Result key={result.id} result={result} playing={result.id === playingId} onPlay={() => playResult(i)} />
           ))}
