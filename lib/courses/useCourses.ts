@@ -43,9 +43,10 @@ export function loadedCourses(year: Year): Courses {
   return byYear.get(year) ?? loading;
 }
 
-export function useCourses(year: Year): Courses {
+/** Without a year, nothing is loaded. */
+export function useCourses(year: Year | null): Courses {
   useEffect(() => {
-    if (!byYear.has(year)) void loadCourses(year);
+    if (year && !byYear.has(year)) void loadCourses(year);
   }, [year]);
-  return useSyncExternalStore(subscribe, () => loadedCourses(year), () => loading);
+  return useSyncExternalStore(subscribe, () => (year ? loadedCourses(year) : loading), () => loading);
 }

@@ -12,7 +12,7 @@ export function StudyRoom() {
   const year = yearStore.use();
 
   return (
-    <div className="my-auto flex flex-col items-center gap-10 px-2 py-8 sm:px-6">
+    <div className="@container my-auto flex flex-col items-center gap-10 px-2 py-8 sm:px-6">
       <h1 className="sr-only">{t.nav.studyRoom}</h1>
       <Timer />
       {/* On wide screens these sit in the panel under the radio. */}

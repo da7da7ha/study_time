@@ -22,13 +22,11 @@ type Props = {
   onToggleMenu?: () => void;
   onChangeYear?: () => void;
   onOpenRadio?: () => void;
-  helpOpen?: boolean;
-  onToggleHelp?: () => void;
 };
 
 const button = "panel flex min-h-11 cursor-pointer items-center gap-2 px-3 text-sm text-ink-muted transition-colors duration-150 hover:border-ink-muted hover:text-ink";
 
-export function TopBar({ year, menuOpen, radioOpen, onToggleMenu, onChangeYear, onOpenRadio, helpOpen, onToggleHelp }: Props) {
+export function TopBar({ year, menuOpen, radioOpen, onToggleMenu, onChangeYear, onOpenRadio }: Props) {
   const t = useT();
 
   return (
@@ -47,27 +45,13 @@ export function TopBar({ year, menuOpen, radioOpen, onToggleMenu, onChangeYear, 
       )}
       <Link
         href="/"
-        className={`panel min-h-11 items-center px-4 font-serif font-semibold tracking-tight ${year ? "hidden min-[460px]:flex" : "flex"}`}
+        className={`panel min-h-11 items-center px-4 font-serif font-semibold tracking-tight ${year ? "hidden min-[420px]:flex" : "flex"}`}
       >
         {t.header.appName}
       </Link>
       {year && <SubjectCodes key={year} year={year} />}
       <div className="flex flex-1 justify-center">{year && <Today />}</div>
       {year && <TimerPill />}
-      {year && (
-        <button
-          id="help-opener"
-          type="button"
-          aria-expanded={helpOpen}
-          aria-label={t.help.heading}
-          title={t.help.heading}
-          onClick={onToggleHelp}
-          className={button}
-        >
-          <Icon name="help" />
-          <span className="hidden md:inline">{t.help.tabs.chat}</span>
-        </button>
-      )}
       {year && (
         <button
           id="radio-opener"
@@ -182,7 +166,7 @@ function TimerPill() {
       <Icon name="timer" className="size-4" />
       <span className="font-semibold text-ink tabular-nums">{clock(remainingMs)}</span>
       <span aria-hidden="true" className={`size-2 rounded-full ${state.status === "running" ? "bg-accent" : "bg-node-off"}`} />
-      <span className="sr-only md:not-sr-only">{t.timer.modes[state.mode]}</span>
+      <span className="sr-only sm:not-sr-only">{t.timer.modes[state.mode]}</span>
     </Link>
   );
 }

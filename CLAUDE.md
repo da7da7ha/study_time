@@ -12,7 +12,7 @@ Done, all committed locally:
 3. Music panel ("radio"), with YouTube search and pasted links.
 4. Course index (part 1), then real courses, galaxy and subject pages (part 2).
    The galaxy was then changed from a fixed circle to a floating graph, at the user's request.
-5. Web search (Tavily) and 6. chatbot (Groq), two tabs of one panel. Details and things to check by hand: `docs/autopilot-log.md`.
+5. Web search (Tavily) and 6. chatbot (Groq), two tabs of one floating panel, opened by a round button on every page. Details and things to check by hand: `docs/autopilot-log.md`.
 
 In progress: nothing.
 
@@ -45,7 +45,7 @@ Ideas, not approved: export and import progress as a file, a "least studied" hin
 
 - `app/`: pages `/` (study room), `/galaxie`, `/matieres`, `/matieres/[subject]`; routes `api/music/search`, `api/web/search`, `api/chat`; color tokens in `globals.css`
 - `components/shell/`: the frame around every page (top bar, sidebar, study options). `components/courses/`, `components/music/`, `components/help/` (chatbot and web search): their features. Timer parts are directly in `components/`.
-- `lib/timer/` (engine), `lib/courses/` (catalog, file table, progress), `lib/music/`, `lib/web/`, `lib/chat/`, `lib/tree/` (rings, fold), `lib/rateLimit.ts` and `lib/query.ts` (shared by the server routes). Tests sit next to the code.
+- `lib/timer/` (engine), `lib/courses/` (catalog, file table, progress), `lib/music/`, `lib/web/`, `lib/chat/`, `lib/help/` (the floating panel), `lib/tree/` (rings, fold), `lib/rateLimit.ts` and `lib/query.ts` (shared by the server routes). Tests sit next to the code.
 - `data/`: subject codes and radio stations. `public/data/`: the course index. `scripts/`: the index script.
 
 ## Design: "Paper and moss" (light theme)
@@ -99,7 +99,12 @@ Design skills: `ui-ux-pro-max`, if installed, may help with layout, typography, 
    - It receives the picked subject and file title, so "explain this chapter" works. The panel shows which file that is.
    - The conversation stays in memory only. Answers are shown with our own small Markdown reader (`lib/chat/markdown.ts`), never as HTML.
    - Reading PDF text for answers is NOT part of version 1. The 10 `.md` notes may be read later, only after the user has checked them.
-7. **Help panel.** One button in the top bar opens both tabs. It sits under the radio in the study room, in its own column on other pages, and above the page on small screens. It must never cover the YouTube player. It stays mounted while closed, so nothing is lost.
+7. **Floating assistant.** A round moss button (56 px, bottom right) on every page opens a panel with two tabs: chatbot and web search.
+   - Panel: 440 px wide, under the top bar, from 768 px up. Full screen on phones. `lib/help/panel.ts` places the panel and the button around the radio, so neither ever covers the YouTube player. On phones with the radio open, the panel stops just above it.
+   - On short screens (under 600 px high) the radio is part of the page and the panel has to cover it, so the music is paused.
+   - The timer stays readable: the page moves aside when there is room, and the time also shows in the panel.
+   - X, Escape or (on large screens) a click outside closes it. Clicks on the radio and the top bar do not. Tab stays inside.
+   - It is mounted in the root layout (through `AppShell`) and never unmounted, so messages survive closing and page changes, not a reload.
 
 ## Course data
 

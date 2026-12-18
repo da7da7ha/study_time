@@ -26,6 +26,9 @@ function Shell({ children }: { children: ReactNode }) {
   const locale = useLocale();
   const t = useT();
   const year = yearStore.use();
+  const wide = useWide();
+  const path = usePathname();
+  const [radioOpen, setRadioOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -39,7 +42,14 @@ function Shell({ children }: { children: ReactNode }) {
       >
         {t.a11y.skipToMain}
       </a>
-      {year ? <Desk year={year}>{children}</Desk> : <FirstVisit />}
+      {year ? (
+        <Desk year={year} radioOpen={radioOpen} setRadioOpen={setRadioOpen}>
+          {children}
+        </Desk>
+      ) : (
+        <FirstVisit />
+      )}
+      <HelpPanel year={year} layout={`${year !== null} ${radioOpen} ${path} ${wide}`} />
     </TimerProvider>
   );
 }
@@ -55,17 +65,15 @@ function FirstVisit() {
   );
 }
 
-function Desk({ year, children }: { year: Year; children: ReactNode }) {
+type DeskProps = { year: Year; radioOpen: boolean; setRadioOpen: (open: boolean) => void; children: ReactNode };
+
+function Desk({ year, radioOpen, setRadioOpen, children }: DeskProps) {
   const { state, folding } = useTimerContext();
   const wide = useWide();
   const inStudyRoom = usePathname() === "/";
   const [menuOpen, setMenuOpen] = useState(false);
   const [changingYear, setChangingYear] = useState(false);
-  const [radioOpen, setRadioOpen] = useState(false);
-  const [helpOpen, setHelpOpen] = useState(false);
-  // Next to the help panel the radio joins its column, so neither covers the other.
-  const radioInline = wide && (inStudyRoom || (helpOpen && radioOpen));
-  const column = wide && (inStudyRoom || helpOpen);
+  const radioInline = wide && inStudyRoom;
   const closeMenu = () => setMenuOpen(false);
 
   return (
@@ -80,30 +88,19 @@ function Desk({ year, children }: { year: Year; children: ReactNode }) {
           if (!radioInline) setRadioOpen(true);
           document.querySelector<HTMLElement>(".radio")?.focus();
         }}
-        helpOpen={helpOpen}
-        onToggleHelp={() => setHelpOpen((open) => !open)}
       />
       <div className="flex flex-1 flex-col gap-2.5 desk:min-h-0 desk:flex-row">
         <Sidebar year={year} open={menuOpen} onNavigate={closeMenu} onChangeYear={() => setChangingYear(true)} />
         <div className="panel relative isolate flex min-w-0 flex-1 flex-col desk:overflow-hidden">
           <PageCorner shown={state.mode !== "focus"} late={folding} />
-          <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none desk:overflow-y-auto">
+          <main id="main" tabIndex={-1} className="flex flex-1 flex-col pr-(--help-shift) outline-none desk:overflow-y-auto">
             {children}
           </main>
         </div>
         {/* Always the same element, in the same place in the tree: moving it would reload the player. */}
-        <aside className={column ? "flex w-[356px] shrink-0 flex-col gap-2.5" : "contents"}>
+        <aside className={radioInline ? "flex w-[356px] shrink-0 flex-col gap-2.5" : "contents"}>
           <MusicPanel inline={radioInline} open={radioOpen} onOpenChange={setRadioOpen} />
-          <HelpPanel
-            key={year}
-            year={year}
-            open={helpOpen}
-            onClose={() => {
-              setHelpOpen(false);
-              document.getElementById("help-opener")?.focus();
-            }}
-          />
-          {column && !helpOpen && (
+          {radioInline && (
             <div className="panel min-h-0 flex-1 overflow-y-auto p-4">
               <StudyOptions year={year} />
             </div>

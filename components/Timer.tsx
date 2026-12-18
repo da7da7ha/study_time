@@ -44,7 +44,7 @@ export function Timer() {
     state.status === "running" ? t.timer.pause : state.status === "paused" ? t.timer.resume : t.timer.start;
 
   return (
-    <section aria-labelledby="timer-heading" className="flex flex-col items-center gap-6">
+    <section aria-labelledby="timer-heading" className="flex w-full flex-col items-center gap-6">
       <h2 id="timer-heading" className="sr-only">
         {t.timer.heading}
       </h2>
@@ -60,7 +60,7 @@ export function Timer() {
               // A session that has started must be reset or skipped, so a stray click cannot lose it.
               disabled={!active && state.status !== "idle"}
               onClick={() => switchMode(mode)}
-              className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[9px] px-2 text-xs transition-colors duration-150 disabled:cursor-not-allowed sm:px-3 sm:text-sm ${
+              className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-[9px] px-2 text-xs transition-colors duration-150 disabled:cursor-not-allowed @min-[26rem]:px-3 @min-[26rem]:text-sm ${
                 active ? "bg-paper-line font-medium text-ink" : "text-ink-muted enabled:hover:text-ink"
               }`}
             >
@@ -71,32 +71,32 @@ export function Timer() {
         })}
       </div>
 
-      <div className="relative size-72 sm:size-80 lg:size-88">
+      <div className="relative size-72 @min-[26rem]:size-80 @min-[32rem]:size-88">
         <TreeTimer finished={today} isBreak={isBreak} progress={progress} closing={folding} />
         <span
           role="timer"
           aria-label={`${modeLabel} ${display}`}
           className={`absolute inset-0 flex items-center justify-center font-light tabular-nums ${
-            display.length > 5 ? "text-5xl lg:text-6xl" : "text-[3.5rem] sm:text-[4rem] lg:text-[4.5rem]"
+            display.length > 5 ? "text-5xl @min-[32rem]:text-6xl" : "text-[3.5rem] @min-[26rem]:text-[4rem] @min-[32rem]:text-[4.5rem]"
           }`}
         >
           {display}
         </span>
       </div>
 
-      <div className="flex flex-wrap items-center justify-center gap-1 sm:gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-1 @min-[26rem]:gap-3">
         <button
           type="button"
           onClick={reset}
-          className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-2 text-ink-muted transition-colors duration-150 hover:text-ink sm:px-4"
+          className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-2 text-ink-muted transition-colors duration-150 hover:text-ink @min-[26rem]:px-4"
         >
-          <Icon name="reset" className="size-5 sm:hidden" />
-          <span className="sr-only sm:not-sr-only">{t.timer.reset}</span>
+          <Icon name="reset" className="size-5 @min-[26rem]:hidden" />
+          <span className="sr-only @min-[26rem]:not-sr-only">{t.timer.reset}</span>
         </button>
         <button
           type="button"
           onClick={toggle}
-          className="min-h-12 flex min-w-32 cursor-pointer items-center justify-center gap-2 rounded-xl bg-ink px-5 text-lg font-medium text-paper transition-opacity duration-150 hover:opacity-90 sm:min-w-36"
+          className="min-h-12 flex min-w-32 cursor-pointer items-center justify-center gap-2 rounded-xl bg-ink px-5 text-lg font-medium text-paper transition-opacity duration-150 hover:opacity-90 @min-[26rem]:min-w-36"
         >
           <Icon name={state.status === "running" ? "pause" : "play"} />
           {primaryLabel}
@@ -104,10 +104,10 @@ export function Timer() {
         <button
           type="button"
           onClick={skip}
-          className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-2 text-ink-muted transition-colors duration-150 hover:text-ink sm:px-4"
+          className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-2 text-ink-muted transition-colors duration-150 hover:text-ink @min-[26rem]:px-4"
         >
-          <Icon name="next" className="size-5 sm:hidden" />
-          <span className="sr-only sm:not-sr-only">{t.timer.skip}</span>
+          <Icon name="next" className="size-5 @min-[26rem]:hidden" />
+          <span className="sr-only @min-[26rem]:not-sr-only">{t.timer.skip}</span>
         </button>
       </div>
 

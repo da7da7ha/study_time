@@ -104,6 +104,43 @@ body {
   }
 }
 
+/* Stays round with the focus outline too. */
+#help-opener,
+#help-opener:focus-visible {
+  border-radius: 50%;
+}
+
+/* The assistant grows out of its button's corner. It only gets smaller than its place, so it never touches the radio. */
+.help {
+  visibility: hidden;
+  opacity: 0;
+  transform: scale(0.9);
+  transform-origin: bottom right;
+  transition:
+    opacity 180ms ease-out,
+    transform 180ms ease-out,
+    visibility 0s 180ms;
+}
+
+.help[data-open] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+}
+
+/* The page must not scroll behind the full-screen assistant. */
+@media (width < 48rem) {
+  html:has(.help[data-open]) {
+    overflow: hidden;
+  }
+}
+
+/* Room for the floating button after the last line of a page. */
+#main:has(table) {
+  padding-bottom: 5rem;
+}
+
 /* A finished ring swells once as it closes. */
 @keyframes ring-close {
   50% {
@@ -123,5 +160,9 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .help {
+    transition: none;
   }
 }
