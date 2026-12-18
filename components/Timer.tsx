@@ -5,9 +5,9 @@ import { format } from "@/lib/i18n/messages";
 import { useT } from "@/lib/i18n/useLocale";
 import { LONG_BREAK_EVERY } from "@/lib/settings";
 import { useTimer } from "@/lib/timer/useTimer";
-
-const RADIUS = 45;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+import { useSessionsToday } from "@/lib/tree/useSessionsToday";
+import { PageFold } from "./PageFold";
+import { TreeTimer } from "./TreeTimer";
 
 function clock(ms: number): string {
   const total = Math.ceil(ms / 1000);
@@ -25,11 +25,12 @@ function isTyping(target: EventTarget | null): boolean {
 
 export function Timer() {
   const t = useT();
-  const { state, remainingMs, toggle, reset, skip } = useTimer();
+  const { state, remainingMs, folding, endFold, toggle, reset, skip } = useTimer();
+  const today = useSessionsToday();
   const display = clock(remainingMs);
   const modeLabel = t.timer.modes[state.mode];
   const isBreak = state.mode !== "focus";
-  const fraction = state.durationMs > 0 ? remainingMs / state.durationMs : 0;
+  const progress = state.durationMs > 0 ? Math.min(1, Math.max(0, 1 - remainingMs / state.durationMs)) : 0;
   const done = state.focusCount % LONG_BREAK_EVERY;
 
   useEffect(() => {
@@ -67,25 +68,14 @@ export function Timer() {
         {t.timer.announce[state.mode]}
       </p>
 
-      <div className="relative size-64 sm:size-72 lg:size-80">
-        <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
-          <circle cx="50" cy="50" r={RADIUS} fill="none" strokeWidth="3" className="stroke-paper-line" />
-          <circle
-            cx="50"
-            cy="50"
-            r={RADIUS}
-            fill="none"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeDasharray={CIRCUMFERENCE}
-            strokeDashoffset={CIRCUMFERENCE * (1 - fraction)}
-            className="stroke-accent transition-[stroke-dashoffset] duration-300 ease-linear"
-          />
-        </svg>
+      <div className="relative size-72 sm:size-80 lg:size-88">
+        <TreeTimer finished={today} isBreak={isBreak} progress={progress} closing={folding} />
         <span
           role="timer"
           aria-label={`${modeLabel} ${display}`}
-          className="absolute inset-0 flex items-center justify-center text-6xl font-light tabular-nums sm:text-7xl lg:text-[5rem]"
+          className={`absolute inset-0 flex items-center justify-center font-light tabular-nums ${
+            display.length > 5 ? "text-5xl lg:text-6xl" : "text-[3.5rem] sm:text-[4rem] lg:text-[4.5rem]"
+          }`}
         >
           {display}
         </span>
@@ -124,9 +114,12 @@ export function Timer() {
             />
           ))}
         </div>
+        <p className="sr-only">{format(t.timer.today, { count: today })}</p>
         <p className="sr-only">{format(t.timer.cycle, { done, total: LONG_BREAK_EVERY })}</p>
         <p className="text-sm text-ink-muted">{t.timer.spaceHint}</p>
       </div>
+
+      <PageFold folding={folding} isBreak={isBreak} onDone={endFold} />
     </section>
   );
 }

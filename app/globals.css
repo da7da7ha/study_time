@@ -77,7 +77,7 @@ body:has([data-radio="closed"]) {
 /* On short screens a docked radio would hide the timer, so it sits at the end of the page. */
 @media (max-width: 1247px) and (max-height: 600px) {
   .radio {
-    position: static;
+    position: relative;
   }
 
   html:has([data-radio="open"]) {
@@ -89,26 +89,18 @@ body:has([data-radio="closed"]) {
   }
 }
 
-@keyframes wood-turn {
-  to {
-    transform: rotate(360deg);
+/* A finished ring swells once as it closes. */
+@keyframes ring-close {
+  50% {
+    stroke-width: var(--ring-swell);
   }
 }
 
-/* One turn a minute. Pausing keeps the angle. */
-.wood-record {
-  animation: wood-turn 60s linear infinite paused;
-}
-
-.wood-record[data-turning="true"] {
-  animation-play-state: running;
+.ring-closing {
+  animation: ring-close 600ms ease-in-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wood-record {
-    animation: none !important;
-  }
-
   *,
   *::before,
   *::after {

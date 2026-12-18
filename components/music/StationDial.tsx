@@ -2,8 +2,9 @@
 
 import { stations, type Station } from "@/data/playlists";
 import { useT } from "@/lib/i18n/useLocale";
+import { PLAYER_SIZE } from "@/lib/music/youtube";
 
-const ROW = 31;
+const ROW = PLAYER_SIZE / stations.length;
 
 type Props = { current: Station | null; onPick: (station: Station) => void };
 

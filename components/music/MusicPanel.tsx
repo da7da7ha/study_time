@@ -5,41 +5,18 @@ import { stations } from "@/data/playlists";
 import { format } from "@/lib/i18n/messages";
 import { useT } from "@/lib/i18n/useLocale";
 import { stepStation } from "@/lib/music/playlist";
-import { countToday } from "@/lib/music/rings";
 import { useMusic } from "@/lib/music/useMusic";
 import { PLAYER_SIZE } from "@/lib/music/youtube";
-import { sessionsStore } from "@/lib/sessions";
 import { useIsClient } from "@/lib/storage";
 import { StationDial } from "./StationDial";
-import { WoodRecord } from "./WoodRecord";
 
 /** Lives in the root layout, so moving between pages never reloads the player. */
 export function MusicPanel() {
   return useIsClient() ? <Music /> : null;
 }
 
-function useSessionsToday(): number {
-  const sessions = sessionsStore.use();
-  const [now, setNow] = useState(() => Date.now());
-
-  // Keeps the count right when the page stays open past midnight.
-  useEffect(() => {
-    const update = () => setNow(Date.now());
-    const id = window.setInterval(update, 30_000);
-    document.addEventListener("visibilitychange", update);
-    return () => {
-      window.clearInterval(id);
-      document.removeEventListener("visibilitychange", update);
-    };
-  }, []);
-
-  // A session can end between two updates of `now`.
-  return countToday(sessions, Math.max(now, sessions.at(-1)?.endedAt ?? 0));
-}
-
 function Music() {
   const t = useT();
-  const today = useSessionsToday();
   const [open, setOpen] = useState(false);
   const openerRef = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(false);
@@ -49,9 +26,7 @@ function Music() {
     returnFocus.current = open;
   }, [open]);
 
-  const todayText = format(t.music.today, { count: today });
-
-  if (open) return <Radio today={today} todayText={todayText} onClose={() => setOpen(false)} />;
+  if (open) return <Radio onClose={() => setOpen(false)} />;
 
   return (
     <button
@@ -59,18 +34,17 @@ function Music() {
       type="button"
       data-radio="closed"
       onClick={() => setOpen(true)}
-      className="fixed right-4 bottom-4 z-10 flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-paper-line bg-paper py-1 pr-4 pl-2 text-sm text-ink-muted transition-colors duration-150 hover:border-ink-muted hover:text-ink sm:right-6 sm:bottom-6"
+      className="fixed right-4 bottom-4 z-10 flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-paper-line bg-paper px-4 text-sm text-ink-muted transition-colors duration-150 hover:border-ink-muted hover:text-ink sm:right-6 sm:bottom-6"
     >
-      <WoodRecord sessions={today} className="size-8" />
+      <Icon>
+        <path d="M4 9h16v11H4zM7 9l9-5M8 14.5h.01M12 13h5M12 16h5" />
+      </Icon>
       {t.music.heading}
-      <span className="sr-only">. {todayText}</span>
     </button>
   );
 }
 
-type RadioProps = { today: number; todayText: string; onClose: () => void };
-
-function Radio({ today, todayText, onClose }: RadioProps) {
+function Radio({ onClose }: { onClose: () => void }) {
   const t = useT();
   const { screenRef, station, phase, volume, pick, toggle, setVolume } = useMusic();
   const sectionRef = useRef<HTMLElement>(null);
@@ -115,9 +89,7 @@ function Radio({ today, todayText, onClose }: RadioProps) {
               </p>
             )}
           </div>
-          <div className="flex min-w-0 flex-1 flex-col justify-between">
-            <WoodRecord sessions={today} turning={phase === "playing"} className="mx-auto size-[72px]" />
-            <p className="sr-only">{todayText}</p>
+          <div className="min-w-0 flex-1">
             <StationDial current={station} onPick={pick} />
           </div>
         </div>
@@ -165,16 +137,22 @@ function IconButton({ label, onClick, disabled, children }: IconButtonProps) {
       onClick={onClick}
       className="flex size-11 shrink-0 cursor-pointer items-center justify-center text-ink-muted transition-colors duration-150 hover:text-ink disabled:cursor-not-allowed disabled:text-node-off"
     >
-      <svg
-        viewBox="0 0 24 24"
-        aria-hidden="true"
-        className="size-5 fill-none stroke-current"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        {children}
-      </svg>
+      <Icon>{children}</Icon>
     </button>
+  );
+}
+
+function Icon({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="size-5 fill-none stroke-current"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {children}
+    </svg>
   );
 }

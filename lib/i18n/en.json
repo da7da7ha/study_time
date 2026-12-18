@@ -34,6 +34,7 @@
     "skip": "Skip",
     "spaceHint": "Space: start or pause",
     "cycle": "{done} of {total} sessions before the long break",
+    "today": "Sessions finished today: {count}",
     "announce": {
       "focus": "Time to focus.",
       "shortBreak": "Short break. Stand up for a bit.",
@@ -42,7 +43,6 @@
   },
   "music": {
     "heading": "Radio",
-    "today": "Sessions finished today: {count}",
     "stations": "Stations",
     "names": { "lofi": "Lo-fi", "piano": "Piano", "rain": "Rain", "forest": "Forest" },
     "choose": "Pick a station",

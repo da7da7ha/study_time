@@ -6,6 +6,7 @@ import { recordSession } from "@/lib/sessions";
 import { settingsStore, toDurations } from "@/lib/settings";
 import { createStore } from "@/lib/storage";
 import { studyStore } from "@/lib/study";
+import { shouldFold } from "@/lib/tree/fold";
 import { yearStore } from "@/lib/year";
 import { playChime } from "./chime";
 import {
@@ -48,14 +49,14 @@ function onComplete(done: Completion) {
   if (settingsStore.get().chime) playChime();
 }
 
-function step(): { now: number; completed: boolean } {
+function step(): { now: number; completed: Completion | null } {
   const now = Date.now();
   const { state, completed } = tick(currentState(), currentDurations(), now);
   if (completed) {
     timerStore.set(state);
     onComplete(completed);
   }
-  return { now, completed: completed !== null };
+  return { now, completed };
 }
 
 export function useTimer() {
@@ -64,6 +65,23 @@ export function useTimer() {
   const saved = timerStore.use();
   const state = useMemo(() => load(saved, durations), [saved, durations]);
   const [now, setNow] = useState(() => Date.now());
+  const [folding, setFolding] = useState(false);
+
+  const advance = useCallback(() => {
+    const result = step();
+    setNow(result.now);
+    if (
+      result.completed &&
+      shouldFold(result.completed, {
+        now: result.now,
+        hidden: document.hidden,
+        reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+      })
+    ) {
+      setFolding(true);
+    }
+    return result;
+  }, []);
 
   // Must run before the first tick: a session that ended while the page was closed is reset, not completed.
   useEffect(() => {
@@ -73,14 +91,13 @@ export function useTimer() {
   }, []);
 
   useEffect(() => {
-    const update = () => setNow(step().now);
-    const id = window.setInterval(update, TICK_MS);
-    document.addEventListener("visibilitychange", update);
+    const id = window.setInterval(advance, TICK_MS);
+    document.addEventListener("visibilitychange", advance);
     return () => {
       window.clearInterval(id);
-      document.removeEventListener("visibilitychange", update);
+      document.removeEventListener("visibilitychange", advance);
     };
-  }, []);
+  }, [advance]);
 
   useEffect(() => {
     const current = currentState();
@@ -90,15 +107,15 @@ export function useTimer() {
 
   const act = useCallback((change: (s: TimerState, t: number) => TimerState) => {
     // A timer already past its end completes first; the click then does nothing.
-    const { now: t, completed } = step();
+    const { now: t, completed } = advance();
     if (!completed) timerStore.set(change(currentState(), t));
-    setNow(t);
-  }, []);
+  }, [advance]);
 
   return {
     state,
     remainingMs: remaining(state, now),
-    durations,
+    folding,
+    endFold: useCallback(() => setFolding(false), []),
     toggle: useCallback(() => act((s, t) => (s.status === "running" ? pause(s, t) : start(s, t))), [act]),
     reset: useCallback(() => act((s) => reset(s, currentDurations())), [act]),
     skip: useCallback(() => act((s) => skip(s, currentDurations())), [act]),
