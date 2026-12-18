@@ -73,9 +73,16 @@ body {
   }
 
   /* Room at the end of the page, so nothing stays under the corner radio. */
-  body:has([data-radio="open"]) #main {
+  body:has([data-radio="open"]) #main:not(:has(.sky)) {
     padding-bottom: 21rem;
     scroll-padding-bottom: 21rem;
+  }
+}
+
+/* The galaxy keeps its full size. Only its graph is fitted beside the corner radio. */
+@media (width >= 78rem) {
+  body:has([data-radio="open"]) .sky-clear {
+    right: 372px;
   }
 }
 

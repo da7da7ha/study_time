@@ -35,7 +35,7 @@ function Galaxy({ year }: { year: Year }) {
 function Sky({ year, subjects }: { year: Year; subjects: readonly Subject[] }) {
   const t = useT();
   const studied = useStudied();
-  const boxRef = useRef<HTMLDivElement>(null);
+  const clearRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
   const [wide, setWide] = useState(true);
@@ -47,15 +47,15 @@ function Sky({ year, subjects }: { year: Year; subjects: readonly Subject[] }) {
     const all = graph.map((node, i) => ({ node, i }));
     return [...all.filter(({ node }) => node.kind === "file"), ...all.filter(({ node }) => node.kind !== "file")];
   }, [graph]);
-  const { hovered, zoom, fit, reveal } = useFloatingGraph(svgRef, tipRef, graph, (at) => {
+  const { hovered, zoom, fit, reveal } = useFloatingGraph(svgRef, clearRef, tipRef, graph, (at) => {
     const node = at === null ? null : graph[at];
     setOpenId(node?.kind === "file" ? node.id : null);
   });
 
   useEffect(() => {
-    const box = boxRef.current!;
-    const size = new ResizeObserver(() => setWide(box.clientWidth >= box.clientHeight));
-    size.observe(box);
+    const clear = clearRef.current!;
+    const size = new ResizeObserver(() => setWide(clear.clientWidth >= clear.clientHeight));
+    size.observe(clear);
     return () => size.disconnect();
   }, []);
 
@@ -77,7 +77,9 @@ function Sky({ year, subjects }: { year: Year; subjects: readonly Subject[] }) {
   ];
 
   return (
-    <div ref={boxRef} className="relative min-h-[65dvh] flex-1 desk:min-h-96">
+    // Up to the edges of the page's frame, so a moved or zoomed graph is not cut before them.
+    <div className="sky relative -mx-4 -mb-4 min-h-[65dvh] flex-1 sm:-mx-6 desk:min-h-96">
+      <div ref={clearRef} className="sky-clear absolute inset-x-4 top-0 bottom-4 sm:inset-x-6" />
       <svg
         ref={svgRef}
         role="group"
@@ -125,7 +127,7 @@ function Sky({ year, subjects }: { year: Year; subjects: readonly Subject[] }) {
           <span className="rounded-md border border-node-off bg-paper px-2 py-1 text-center text-xs wrap-anywhere">{pointed.file.title}</span>
         )}
       </div>
-      <div className="absolute top-0 right-0 flex flex-col gap-1.5">
+      <div className="absolute top-0 right-4 flex flex-col gap-1.5 sm:right-6">
         {tools.map(({ icon, label, run }) => (
           <button
             key={icon}
@@ -140,7 +142,7 @@ function Sky({ year, subjects }: { year: Year; subjects: readonly Subject[] }) {
         ))}
       </div>
       {open?.kind === "file" && (
-        <section aria-label={open.file.title} className="panel absolute bottom-0 left-0 w-full max-w-sm bg-paper p-3.5 text-sm">
+        <section aria-label={open.file.title} className="panel absolute bottom-4 left-4 w-[calc(100%-2rem)] max-w-sm bg-paper p-3.5 text-sm">
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <h2 className="font-medium wrap-anywhere">{open.file.title}</h2>

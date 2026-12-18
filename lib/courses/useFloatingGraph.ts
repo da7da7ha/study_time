@@ -18,11 +18,13 @@ type Controls = { zoom: (factor: number) => void; fit: () => void; reveal: (at: 
 
 /**
  * Moves the dots, lines and view of an SVG without going through React, which would be slow at each frame.
+ * `clearRef` is the part of the SVG that nothing covers: the whole graph is fitted there.
  * The tip is a 256px wide box that follows the hovered dot.
  * In the SVG: one [data-view] group, and one [data-node] per dot holding its index, and one [data-line] per dot with a parent, in order.
  */
 export function useFloatingGraph(
   svgRef: RefObject<SVGSVGElement | null>,
+  clearRef: RefObject<HTMLElement | null>,
   tipRef: RefObject<HTMLElement | null>,
   graph: Graph,
   onPick: (at: number | null) => void,
@@ -36,7 +38,8 @@ export function useFloatingGraph(
 
   useEffect(() => {
     const svg = svgRef.current;
-    if (!svg || !graph.length) return;
+    const clear = clearRef.current;
+    if (!svg || !clear || !graph.length) return;
     const viewGroup = svg.querySelector<SVGGElement>("[data-view]")!;
     const dots: SVGGElement[] = [];
     for (const dot of svg.querySelectorAll<SVGGElement>("[data-node]")) dots[Number(dot.dataset.node)] = dot;
@@ -122,7 +125,9 @@ export function useFloatingGraph(
 
     function fit() {
       fitted = true;
-      show(fitView(bounds, svg!.clientWidth, svg!.clientHeight));
+      const { offsetLeft, offsetTop, clientWidth, clientHeight } = clear!;
+      const inside = fitView(bounds, clientWidth, clientHeight);
+      show({ ...inside, x: inside.x + offsetLeft, y: inside.y + offsetTop });
     }
 
     const local = (e: MouseEvent): Point => {
@@ -216,13 +221,15 @@ export function useFloatingGraph(
       reveal(at) {
         const x = positions[at].x * view.k + view.x;
         const y = positions[at].y * view.k + view.y;
-        const { clientWidth: w, clientHeight: h } = svg;
-        if (x < 40 || y < 40 || x > w - 40 || y > h - 60) move({ ...view, x: view.x + w / 2 - x, y: view.y + h / 2 - y });
+        const { offsetLeft: left, offsetTop: top, clientWidth: w, clientHeight: h } = clear;
+        if (x < left + 40 || y < top + 40 || x > left + w - 40 || y > top + h - 60) {
+          move({ ...view, x: view.x + left + w / 2 - x, y: view.y + top + h / 2 - y });
+        }
       },
     };
 
     const size = new ResizeObserver(() => fitted && fit());
-    size.observe(svg);
+    size.observe(clear);
     fit();
     place();
     wake();
@@ -247,7 +254,7 @@ export function useFloatingGraph(
       window.removeEventListener("pointercancel", onUp);
       still.removeEventListener("change", wake);
     };
-  }, [svgRef, tipRef, graph]);
+  }, [svgRef, clearRef, tipRef, graph]);
 
   return {
     hovered,

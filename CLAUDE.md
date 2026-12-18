@@ -78,6 +78,7 @@ Design skills: `ui-ux-pro-max`, if installed, may help with layout, typography, 
    - Skipping a focus session always leads to a short break.
 3. **Galaxy and subject pages.** The galaxy is a graph joined by straight lines: semester, its subjects (code, name, progress ring), their files (small dots, moss when studied). Older versions are left out.
    - Dots float slowly, can be dragged, and drift back when released. The view pans and zooms. With reduced motion nothing floats, but dragging works.
+   - The galaxy always uses its whole frame. An open corner radio floats above it, and the graph is fitted beside it (`.sky-clear` in `globals.css`).
    - Clicking a file opens a small card with "Study this" and "Open PDF". With the keyboard, files are reached from their subject's table.
    - `lib/courses/useFloatingGraph.ts` moves the SVG directly at each frame, without React. Keep it that way: rendering 250 dots through React 60 times a second would be slow.
    - Clicking a subject opens its page: a plain table of its files, grouped by type, with search, filters, a "studied" checkbox, "Study this" and "Open PDF".
