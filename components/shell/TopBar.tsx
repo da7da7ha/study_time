@@ -47,7 +47,7 @@ export function TopBar({ year, menuOpen, radioOpen, onToggleMenu, onChangeYear, 
       )}
       <Link
         href="/"
-        className={`panel min-h-11 items-center px-4 font-serif font-semibold tracking-tight ${year ? "hidden min-[420px]:flex" : "flex"}`}
+        className={`panel min-h-11 items-center px-4 font-serif font-semibold tracking-tight ${year ? "hidden min-[460px]:flex" : "flex"}`}
       >
         {t.header.appName}
       </Link>
@@ -65,6 +65,7 @@ export function TopBar({ year, menuOpen, radioOpen, onToggleMenu, onChangeYear, 
           className={button}
         >
           <Icon name="help" />
+          <span className="hidden md:inline">{t.help.tabs.chat}</span>
         </button>
       )}
       {year && (
@@ -181,7 +182,7 @@ function TimerPill() {
       <Icon name="timer" className="size-4" />
       <span className="font-semibold text-ink tabular-nums">{clock(remainingMs)}</span>
       <span aria-hidden="true" className={`size-2 rounded-full ${state.status === "running" ? "bg-accent" : "bg-node-off"}`} />
-      <span className="sr-only sm:not-sr-only">{t.timer.modes[state.mode]}</span>
+      <span className="sr-only md:not-sr-only">{t.timer.modes[state.mode]}</span>
     </Link>
   );
 }
