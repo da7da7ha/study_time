@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:index": "node --env-file-if-exists=.env.local scripts/build-index.mjs",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run"

@@ -16,6 +16,7 @@ npm run dev                  # http://localhost:3000
 - `npm run lint`: ESLint
 - `npm run build`: production build
 - `npm test`: unit tests (vitest)
+- `npm run build:index`: rebuild the course index in `public/data` from the source repos (see `docs/course-layout.md`)
 
 ## Notes
 
