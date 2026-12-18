@@ -2,6 +2,8 @@
 
 A calm focus timer for ISIMM software engineering students (L1 to L3). French and English.
 
+ [study_time](https://studytime-nine-woad.vercel.app/)
+
 ## Setup
 
 ```bash
