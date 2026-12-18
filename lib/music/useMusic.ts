@@ -3,9 +3,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { stations, type Station, type StationId } from "@/data/playlists";
 import { createStore } from "@/lib/storage";
-import { createPlayer, PlayerState, type YouTubePlayer } from "./youtube";
+import { stepIndex, stepStation } from "./playlist";
+import { createPlayer, PlayerState, type Media, type YouTubePlayer } from "./youtube";
 
 export type Phase = "off" | "loading" | "playing" | "paused" | "error";
+
+export type Track = { id: string; title: string };
+
+/** What the radio is set to: a station, a pasted playlist, or a list of videos played one after the other. */
+type Source =
+  | { kind: "station"; station: Station }
+  | { kind: "playlist"; id: string }
+  | { kind: "queue"; tracks: readonly Track[]; index: number; expiresAt: number };
 
 const stationStore = createStore<StationId | null>(
   "study_time.station",
@@ -28,17 +37,28 @@ export function pauseMusic() {
 
 export function useMusic() {
   // Read once, not synced: each tab has its own player, and must show what that one is doing.
-  const [stationId, setStationId] = useState(() => stationStore.get());
+  const [source, setSourceState] = useState<Source | null>(() => {
+    const station = stations.find((s) => s.id === stationStore.get());
+    return station ? { kind: "station", station } : null;
+  });
+  // The player's events arrive outside React, and need the latest value.
+  const sourceRef = useRef(source);
   const [volume, setVolumeState] = useState(() => volumeStore.get());
-  const station = stations.find((s) => s.id === stationId) ?? null;
   const [phase, setPhase] = useState<Phase>("off");
 
   const screenRef = useRef<HTMLDivElement>(null);
   const player = useRef<YouTubePlayer | null>(null);
   const ready = useRef(false);
   const wantsPlay = useRef(false);
+  // Videos refused in a row, to stop when none of the list can play.
+  const refused = useRef(0);
   // Goes up each time a player is started or removed, so late answers from an old one are ignored.
   const run = useRef(0);
+
+  const setSource = useCallback((next: Source) => {
+    sourceRef.current = next;
+    setSourceState(next);
+  }, []);
 
   const stop = useCallback(() => {
     run.current++;
@@ -65,7 +85,7 @@ export function useMusic() {
   }, [pause, stop]);
 
   const start = useCallback(
-    async (playlistId: string) => {
+    async (media: Media, onEnd?: () => void, onRefused?: () => void) => {
       stop();
       const container = screenRef.current;
       if (!container) return;
@@ -76,7 +96,7 @@ export function useMusic() {
       try {
         const created = await createPlayer(
           container,
-          playlistId,
+          media,
           {
             onReady: () => {
               if (isOld()) return;
@@ -88,7 +108,10 @@ export function useMusic() {
               if (isOld()) return;
               if (data === PlayerState.playing) {
                 wantsPlay.current = true;
+                refused.current = 0;
                 setPhase("playing");
+              } else if (data === PlayerState.ended && onEnd) {
+                onEnd();
               } else if (data === PlayerState.paused || data === PlayerState.ended) {
                 setPhase("paused");
               } else if (data === PlayerState.buffering && wantsPlay.current) {
@@ -96,7 +119,9 @@ export function useMusic() {
               }
             },
             onError: () => {
-              if (!isOld()) setPhase("error");
+              if (isOld()) return;
+              if (onRefused) onRefused();
+              else setPhase("error");
             },
             onAutoplayBlocked: () => {
               if (!isOld()) setPhase("paused");
@@ -112,18 +137,69 @@ export function useMusic() {
     [stop],
   );
 
-  const pick = useCallback(
-    (next: Station) => {
-      setStationId(next.id);
-      stationStore.set(next.id);
-      if (next.playlistId) void start(next.playlistId);
-      else stop();
+  /** Plays one track of the list. The same player goes on, so the next song needs no new click. */
+  const playTrack = useCallback(
+    (queue: Extract<Source, { kind: "queue" }>) => {
+      // YouTube's data must not be used after it expires.
+      if (Date.now() >= queue.expiresAt) return stop();
+      const current = () => sourceRef.current as Extract<Source, { kind: "queue" }>;
+      const next = () => {
+        const { tracks, index } = current();
+        advance.current({ ...current(), index: stepIndex(tracks.length, index, 1) });
+      };
+      const { id } = queue.tracks[queue.index];
+      const sameList = ready.current && sourceRef.current?.kind === "queue";
+      setSource(queue);
+      if (sameList) {
+        wantsPlay.current = true;
+        setPhase("loading");
+        player.current?.loadVideoById(id);
+        return;
+      }
+      void start({ kind: "video", id }, next, () => {
+        refused.current++;
+        if (refused.current < current().tracks.length) next();
+        else setPhase("error");
+      });
     },
-    [start, stop],
+    [setSource, start, stop],
+  );
+  const advance = useRef(playTrack);
+
+  const playTracks = useCallback(
+    (tracks: readonly Track[], index: number, expiresAt = Infinity) => {
+      refused.current = 0;
+      playTrack({ kind: "queue", tracks, index, expiresAt });
+    },
+    [playTrack],
   );
 
+  const playPlaylist = useCallback(
+    (id: string) => {
+      setSource({ kind: "playlist", id });
+      void start({ kind: "playlist", id });
+    },
+    [setSource, start],
+  );
+
+  const pickStation = useCallback(
+    (station: Station) => {
+      setSource({ kind: "station", station });
+      stationStore.set(station.id);
+      if (station.playlistId) void start({ kind: "playlist", id: station.playlistId });
+      else stop();
+    },
+    [setSource, start, stop],
+  );
+
+  const play = useCallback(() => {
+    const now = sourceRef.current;
+    if (now?.kind === "queue") playTracks(now.tracks, now.index, now.expiresAt);
+    else if (now?.kind === "playlist") playPlaylist(now.id);
+    else if (now?.station.playlistId) pickStation(now.station);
+  }, [pickStation, playPlaylist, playTracks]);
+
   const toggle = useCallback(() => {
-    if (!station?.playlistId) return;
     if (phase === "playing" || phase === "loading") {
       pause();
     } else if (phase === "paused") {
@@ -131,9 +207,27 @@ export function useMusic() {
       setPhase("loading");
       if (ready.current) player.current?.playVideo();
     } else {
-      void start(station.playlistId);
+      play();
     }
-  }, [station, phase, pause, start]);
+  }, [phase, pause, play]);
+
+  /** Previous or next in whatever is playing: results, a pasted playlist, or the stations. */
+  const step = useCallback(
+    (by: 1 | -1) => {
+      const now = sourceRef.current;
+      if (now?.kind === "queue") {
+        playTracks(now.tracks, stepIndex(now.tracks.length, now.index, by), now.expiresAt);
+      } else if (now?.kind === "playlist") {
+        if (!ready.current) return;
+        if (by === 1) player.current?.nextVideo();
+        else player.current?.previousVideo();
+      } else {
+        const next = stepStation(stations, now?.station.id ?? null, by);
+        if (next) pickStation(next);
+      }
+    },
+    [pickStation, playTracks],
+  );
 
   const setVolume = useCallback((value: number) => {
     setVolumeState(value);
@@ -141,5 +235,19 @@ export function useMusic() {
     if (ready.current) player.current?.setVolume(value);
   }, []);
 
-  return { screenRef, station, phase, volume, pick, toggle, stop, setVolume };
+  return {
+    screenRef,
+    station: source?.kind === "station" ? source.station : null,
+    track: source?.kind === "queue" ? source.tracks[source.index] : null,
+    canPlay: source !== null && (source.kind !== "station" || source.station.playlistId !== null),
+    phase,
+    volume,
+    pickStation,
+    playTracks,
+    playPlaylist,
+    toggle,
+    step,
+    stop,
+    setVolume,
+  };
 }

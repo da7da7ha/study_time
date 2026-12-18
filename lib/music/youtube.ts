@@ -1,14 +1,21 @@
 export type YouTubePlayer = {
   playVideo(): void;
   pauseVideo(): void;
+  nextVideo(): void;
+  previousVideo(): void;
+  loadVideoById(id: string): void;
   setVolume(volume: number): void;
   destroy(): void;
 };
+
+/** What a new player starts with. */
+export type Media = { kind: "playlist" | "video"; id: string };
 
 type PlayerOptions = {
   width: number;
   height: number;
   host: string;
+  videoId?: string;
   playerVars: Record<string, string | number>;
   events: {
     onReady: () => void;
@@ -60,7 +67,7 @@ function loadApi(): Promise<YouTubeApi> {
 /** Loads YouTube's script on first use, then puts a player inside `container`. */
 export async function createPlayer(
   container: HTMLElement,
-  playlistId: string,
+  media: Media,
   events: PlayerOptions["events"],
   isCancelled: () => boolean,
 ): Promise<YouTubePlayer | null> {
@@ -73,10 +80,9 @@ export async function createPlayer(
     width: PLAYER_SIZE,
     height: PLAYER_SIZE,
     host: "https://www.youtube-nocookie.com",
+    ...(media.kind === "video" ? { videoId: media.id } : {}),
     playerVars: {
-      listType: "playlist",
-      list: playlistId,
-      loop: 1,
+      ...(media.kind === "playlist" ? { listType: "playlist", list: media.id, loop: 1 } : {}),
       playsinline: 1,
       rel: 0,
       origin: window.location.origin,

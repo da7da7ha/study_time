@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { Icon, type IconName } from "@/components/Icon";
-import { stations, type Station } from "@/data/playlists";
 import { format } from "@/lib/i18n/messages";
 import { useT } from "@/lib/i18n/useLocale";
-import { stepStation } from "@/lib/music/playlist";
+import { useSearch } from "@/lib/music/useSearch";
 import { useMusic } from "@/lib/music/useMusic";
 import { PLAYER_SIZE } from "@/lib/music/youtube";
+import { MusicSearch } from "./MusicSearch";
 import { StationDial } from "./StationDial";
 
 type Props = { inline: boolean; open: boolean; onOpenChange: (open: boolean) => void };
@@ -23,7 +23,12 @@ export function MusicPanel({ inline, open, onOpenChange }: Props) {
 
 function Radio({ inline, onOpenChange }: Omit<Props, "open">) {
   const t = useT();
-  const { screenRef, station, phase, volume, pick: pickStation, toggle, stop, setVolume } = useMusic();
+  const music = useMusic();
+  const { screenRef, station, track, phase, volume } = music;
+  const { search, run } = useSearch();
+  // The search has its own button where the radio is docked or in the corner, to leave room for the timer.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchButton = useRef<HTMLButtonElement>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const openedByButton = useRef(!inline);
 
@@ -36,27 +41,27 @@ function Radio({ inline, onOpenChange }: Omit<Props, "open">) {
     }
   }, []);
 
-  // Once a station is picked the radio counts as open, so it follows the student to other pages.
-  const pick = (next: Station) => {
-    pickStation(next);
+  // Once something is picked the radio counts as open, so it follows the student to other pages.
+  const opened = <T extends unknown[]>(play: (...args: T) => void) => (...args: T) => {
+    play(...args);
     onOpenChange(true);
   };
 
+  const closeSearch = () => {
+    setSearchOpen(false);
+    searchButton.current?.focus();
+  };
+
   const close = () => {
-    stop();
+    music.stop();
     onOpenChange(false);
     document.getElementById("radio-opener")?.focus();
   };
 
   const on = phase === "playing" || phase === "loading";
-  const name = station ? t.music.names[station.id] : "";
+  const name = station ? t.music.names[station.id] : track?.title || t.music.link;
   const status =
     phase === "off" ? "" : phase === "error" ? t.music.error : format(t.music.status[phase], { name });
-
-  const step = (by: 1 | -1) => {
-    const next = stepStation(stations, station?.id ?? null, by);
-    if (next) pick(next);
-  };
 
   return (
     <section
@@ -81,16 +86,16 @@ function Radio({ inline, onOpenChange }: Omit<Props, "open">) {
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <StationDial current={station} onPick={pick} />
+            <StationDial current={station} onPick={opened(music.pickStation)} />
           </div>
         </div>
-        <p role="status" className="mt-1.5 min-h-5 text-sm text-ink-muted">
+        <p role="status" title={status} className="mt-1.5 min-h-5 truncate text-sm text-ink-muted">
           {status}
         </p>
         <div className="flex items-center">
-          <IconButton label={t.music.previous} onClick={() => step(-1)} icon="previous" />
-          <IconButton label={on ? t.music.pause : t.music.play} onClick={toggle} disabled={!station?.playlistId} icon={on ? "pause" : "play"} />
-          <IconButton label={t.music.next} onClick={() => step(1)} icon="next" />
+          <IconButton label={t.music.previous} onClick={() => opened(music.step)(-1)} icon="previous" />
+          <IconButton label={on ? t.music.pause : t.music.play} onClick={opened(music.toggle)} disabled={!music.canPlay} icon={on ? "pause" : "play"} />
+          <IconButton label={t.music.next} onClick={() => opened(music.step)(1)} icon="next" />
           <input
             type="range"
             min={0}
@@ -98,22 +103,51 @@ function Radio({ inline, onOpenChange }: Omit<Props, "open">) {
             step={5}
             value={volume}
             aria-label={t.music.volume}
-            onChange={(e) => setVolume(e.target.valueAsNumber)}
+            onChange={(e) => music.setVolume(e.target.valueAsNumber)}
             className="mx-2 h-11 min-w-0 flex-1 cursor-pointer accent-ink-muted"
           />
+          {!inline && (
+            <IconButton
+              ref={searchButton}
+              label={t.music.search}
+              expanded={searchOpen}
+              onClick={() => setSearchOpen((isOpen) => !isOpen)}
+              icon="search"
+            />
+          )}
           <IconButton label={t.music.close} onClick={close} icon="close" />
         </div>
+        {(inline || searchOpen) && (
+          <MusicSearch
+            search={search}
+            playingId={track?.id}
+            autoFocus={!inline}
+            onSearch={(query) => void run(query)}
+            onPlayTracks={opened(music.playTracks)}
+            onPlayPlaylist={opened(music.playPlaylist)}
+            onPlayed={inline ? undefined : closeSearch}
+          />
+        )}
       </div>
     </section>
   );
 }
 
-type IconButtonProps = { label: string; onClick: () => void; disabled?: boolean; icon: IconName };
+type IconButtonProps = {
+  ref?: Ref<HTMLButtonElement>;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  expanded?: boolean;
+  icon: IconName;
+};
 
-function IconButton({ label, onClick, disabled, icon }: IconButtonProps) {
+function IconButton({ ref, label, onClick, disabled, expanded, icon }: IconButtonProps) {
   return (
     <button
+      ref={ref}
       type="button"
+      aria-expanded={expanded}
       aria-label={label}
       title={label}
       disabled={disabled}

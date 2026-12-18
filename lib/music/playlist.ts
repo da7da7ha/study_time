@@ -27,3 +27,40 @@ export function stepStation<T extends StationLike>(stations: readonly T[], curre
   }
   return null;
 }
+
+const VIDEO_ID = /^[\w-]{11}$/;
+
+export type Input = { kind: "playlist" | "video"; id: string } | { kind: "badLink" } | { kind: "search" };
+
+/** What was typed in the radio's field: a YouTube link to play, a link we cannot play, or words to search. */
+export function readInput(text: string): Input {
+  const typed = text.trim();
+  const playlistId = parsePlaylistId(typed);
+  if (playlistId) return { kind: "playlist", id: playlistId };
+
+  // "youtu.be/..." without https:// is a link too; "AC/DC" and "node.js" are not.
+  const hasScheme = /^[a-z][a-z\d+.-]*:\/\//i.test(typed);
+  const isLink = hasScheme || /^([a-z\d-]+\.)+[a-z]{2,}\/\S*$/i.test(typed);
+  if (!isLink) return { kind: "search" };
+
+  const link = hasScheme ? typed : `https://${typed}`;
+  if (!URL.canParse(link)) return { kind: "badLink" };
+  const url = new URL(link);
+  if (!/^https?:$/.test(url.protocol) || !HOSTS.has(url.hostname)) return { kind: "badLink" };
+  const list = parsePlaylistId(link);
+  if (list) return { kind: "playlist", id: list };
+
+  const [first, second] = url.pathname.split("/").filter(Boolean);
+  const id =
+    url.hostname === "youtu.be"
+      ? first
+      : ["shorts", "live", "embed"].includes(first)
+        ? second
+        : url.searchParams.get("v");
+  return id && VIDEO_ID.test(id) ? { kind: "video", id } : { kind: "badLink" };
+}
+
+/** The next (1) or previous (-1) place in a list that starts again at the end. */
+export function stepIndex(length: number, index: number, by: 1 | -1): number {
+  return (index + by + length) % length;
+}

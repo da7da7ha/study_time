@@ -49,7 +49,8 @@ Design skills: if the `ui-ux-pro-max` skill is installed, use it for layout, typ
    - Subject codes are in `data/subject-codes.ts`. The browser loads only the chosen year's index.
 4. **Music.** YouTube IFrame Player with a few playlists chosen by us.
    - The player must stay visible and at least 200 x 200 px. Do NOT hide it, clip it, or extract audio. This is required by YouTube's API policies.
-   - Search with the YouTube Data API is a later, optional step (about 100 quota units per search, 10,000 units per day shared by all users).
+   - Search: `app/api/music/search` calls the YouTube Data API only when Enter is pressed. Google allows 100 searches per day for the whole site (December 2026). Answers are cached for 24 hours and never used after that. Nothing from the API goes into `localStorage`.
+   - Without a key or quota, pasting a YouTube link still works.
 5. **Search.** In-site web search through a server route calling Tavily (free tier is about 1,000 credits per month, no card). Cache repeated queries and rate limit per IP. Show the result list inside the app. Results open in a new tab, because many sites refuse to be embedded.
 6. **Chatbot.** Side panel calling Groq (OpenAI-compatible API) from a server route, streaming the answer.
    - Model name comes from the `GROQ_MODEL` environment variable (suggested: a Qwen model). Check the current model list and free limits on the Groq console before choosing, because they change.
@@ -83,6 +84,7 @@ TAVILY_API_KEY=
 GROQ_API_KEY=
 GROQ_MODEL=
 GITHUB_TOKEN=
+YOUTUBE_API_KEY=
 ```
 
 Never expose keys to the browser: no `NEXT_PUBLIC_` prefix on any of them.
