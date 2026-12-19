@@ -1,0 +1,61 @@
+# Picks up new course files from the source repos. Nothing is committed unless every check passes.
+name: Update courses
+
+on:
+  schedule:
+    - cron: "17 4 * * 1" # Mondays, 04:17 UTC
+  workflow_dispatch:
+    inputs:
+      accept_removals:
+        description: Accept the update even if a year loses more than 20% of its files
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency: update-courses
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Rebuild the index
+        run: npm run build:index -- ${{ inputs.accept_removals && '--accept-removals' || '' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Look for changes
+        id: look
+        run: |
+          if git diff --quiet -- public/data; then
+            echo "No course file changed."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check
+        if: steps.look.outputs.changed == 'true'
+        run: |
+          npm test
+          npm run lint
+          npm run build
+
+      - name: Commit and push
+        if: steps.look.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data
+          git commit -m "Update the course index"
+          git push origin HEAD:main

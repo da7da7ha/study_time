@@ -137,7 +137,21 @@ export function changes(entries, previous) {
     moved: entries
       .filter((e) => oldById.has(e.id) && oldById.get(e.id).path !== e.path)
       .map((e) => `${oldById.get(e.id).path} -> ${e.path}`),
+    replaced: entries
+      .filter((e) => oldById.get(e.id)?.path === e.path && oldById.get(e.id).sha !== e.sha)
+      .map((e) => e.path),
   };
+}
+
+/** True when only the commit differs. Links name the commit, so they are not compared. */
+export function sameFiles(entries, previous) {
+  const key = (list) => JSON.stringify(list.map((e) => ({ ...e, link: "" })));
+  return key(entries) === key(previous);
+}
+
+/** More than 20% of the known files gone: the author probably reorganised the repo, so a person should look first. */
+export function losesTooMany(entries, previous) {
+  return changes(entries, previous).removed.length > previous.length * 0.2;
 }
 
 /** Lists a repo in one call, or folder by folder if GitHub cuts the list short. `getJson` takes an API path. */

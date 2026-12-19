@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildEntries, changes, fetchTree, isArchived, isIndexed, keepIds, linkTo, titleOf, typeOf } from "./course-index.mjs";
+import { buildEntries, changes, fetchTree, isArchived, isIndexed, keepIds, linkTo, losesTooMany, sameFiles, titleOf, typeOf } from "./course-index.mjs";
 
 const file = (path, sha = `sha of ${path}`, size = 1000) => ({ path, type: "blob", sha, size });
 const build = (year, paths) => buildEntries(year, "c0mm1t", paths.map((p) => (typeof p === "string" ? file(p) : p)));
@@ -167,7 +167,43 @@ describe("changes", () => {
   it("counts added, removed and moved files", () => {
     const before = build("L3", [file("SOA/a.pdf", "a"), file("SOA/b.pdf", "b")]);
     const after = keepIds(build("L3", [file("SOA/2026/a.pdf", "a"), file("SOA/c.pdf", "c")]), before);
-    expect(changes(after, before)).toEqual({ added: ["SOA/c.pdf"], removed: ["SOA/b.pdf"], moved: ["SOA/a.pdf -> SOA/2026/a.pdf"] });
+    expect(changes(after, before)).toEqual({ added: ["SOA/c.pdf"], removed: ["SOA/b.pdf"], moved: ["SOA/a.pdf -> SOA/2026/a.pdf"], replaced: [] });
+  });
+
+  it("lists a file whose content changed under the same name", () => {
+    const before = build("L3", [file("SOA/a.pdf", "a"), file("SOA/b.pdf", "b")]);
+    const after = keepIds(build("L3", [file("SOA/a.pdf", "new"), file("SOA/b.pdf", "b")]), before);
+    expect(changes(after, before)).toEqual({ added: [], removed: [], moved: [], replaced: ["SOA/a.pdf"] });
+  });
+});
+
+describe("sameFiles", () => {
+  const tree = [file("SOA/a.pdf", "a"), file("SOA/b.pdf", "b")];
+  const before = buildEntries("L3", "old", tree);
+
+  it("ignores a new commit that touched no PDF", () => {
+    expect(sameFiles(buildEntries("L3", "new", tree), before)).toBe(true);
+  });
+
+  it("sees a file added, removed or replaced, and an entry whose type changed", () => {
+    expect(sameFiles(buildEntries("L3", "new", [...tree, file("SOA/c.pdf")]), before)).toBe(false);
+    expect(sameFiles(buildEntries("L3", "new", tree.slice(1)), before)).toBe(false);
+    expect(sameFiles(buildEntries("L3", "new", [file("SOA/a.pdf", "new"), tree[1]]), before)).toBe(false);
+    expect(sameFiles([{ ...before[0], type: "TD" }, before[1]], before)).toBe(false);
+  });
+});
+
+describe("losesTooMany", () => {
+  const before = build("L3", Array.from({ length: 10 }, (_, i) => `SOA/${i}.pdf`));
+
+  it("accepts up to 20% of the files gone, and a first run", () => {
+    expect(losesTooMany(before.slice(2), before)).toBe(false);
+    expect(losesTooMany(before, [])).toBe(false);
+  });
+
+  it("refuses more, even when as many new files arrive", () => {
+    expect(losesTooMany(before.slice(3), before)).toBe(true);
+    expect(losesTooMany([...before.slice(3), ...build("L3", ["ML/a.pdf", "ML/b.pdf", "ML/c.pdf"])], before)).toBe(true);
   });
 });
 

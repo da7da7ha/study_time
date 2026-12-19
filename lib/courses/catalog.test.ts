@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { subjectCodes } from "@/data/subject-codes";
 import { autoCode, bySemester, findFile, semestersOf, toSubjects, type CourseFile } from "./catalog";
 import { pairCorrections } from "./files";
 
@@ -76,8 +75,8 @@ describe("the real index", () => {
     return { year, files, subjects: toSubjects(files) };
   });
 
-  it.each(years)("$year: every subject has its own chosen code and address", ({ subjects }) => {
-    for (const s of subjects) expect(subjectCodes[s.id], s.id).toBeTruthy();
+  it.each(years)("$year: every subject has its own code and address", ({ subjects }) => {
+    for (const s of subjects) expect(s.code, s.id).toBeTruthy();
     expect(new Set(subjects.map((s) => s.code)).size).toBe(subjects.length);
     expect(new Set(subjects.map((s) => s.slug)).size).toBe(subjects.length);
   });
@@ -86,8 +85,9 @@ describe("the real index", () => {
     expect(subjects.reduce((n, s) => n + s.files.length + s.older.length, 0)).toBe(files.length);
   });
 
-  it("matches 17 corrections with their exercise", () => {
+  // The weekly update changes the index, so no exact number here. Exact matching is tested in files.test.ts.
+  it("matches corrections with their exercise", () => {
     const pairs = years.flatMap((y) => y.subjects.flatMap((s) => [...pairCorrections(s.files)]));
-    expect(pairs.length).toBe(17);
+    expect(pairs.length).toBeGreaterThan(0);
   });
 });
